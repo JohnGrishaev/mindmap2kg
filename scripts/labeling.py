@@ -26,6 +26,7 @@ causes, precedes, associated_with. Пустая клетка gold — связь
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 from pathlib import Path
 
@@ -104,15 +105,29 @@ def cmd_apply(args) -> int:
     n_set = 0
     for name, g in df.groupby("map"):
         src = Path(args.maps_dir) / name
-        tree = etree.parse(str(src))
         labels = dict(zip(g["v_id"], g["gold"]))
-        # ID узлов назначает парсер: из атрибута ID, иначе n<порядковый номер>
-        for i, node in enumerate(tree.getroot().iter("node")):
-            nid = node.get("ID") or f"n{i}"
+        # Файл не пересериализуем (это ломало открытие в FreeMind/Freeplane:
+        # терялись заголовок и экранирование): атрибут вписывается в исходный
+        # текст. ID узлов назначает парсер: из атрибута ID, иначе n<порядковый номер>.
+        text = src.read_text(encoding="utf-8")
+        counter = [0]
+
+        def add_attr(m):
+            tag = m.group(0)
+            i = counter[0]
+            counter[0] += 1
+            id_m = re.search(r'\bID="([^"]*)"', tag)
+            nid = id_m.group(1) if id_m else f"n{i}"
             if labels.get(nid):
-                node.set("GOLD_RELATION", labels[nid])
+                nonlocal n_set
                 n_set += 1
-        tree.write(str(out_dir / name), encoding="utf-8", xml_declaration=True)
+                end = "/>" if tag.endswith("/>") else ">"
+                return tag[: -len(end)].rstrip() + f' GOLD_RELATION="{labels[nid]}"' + end
+            return tag
+
+        text = re.sub(r"<node\b[^>]*>", add_attr, text)
+        etree.fromstring(text.encode("utf-8"))  # проверка, что XML остался корректным
+        (out_dir / name).write_text(text, encoding="utf-8")
     print(f"Размечено связей: {n_set} из {len(df)} → {out_dir}")
     return 0
 
