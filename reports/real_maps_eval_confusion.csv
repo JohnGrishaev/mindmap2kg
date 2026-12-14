@@ -1,0 +1,6 @@
+﻿gold \ predicted,causes,has_example,has_function,has_part,has_property,precedes
+has_part,5,10,2,19,3,1
+has_example,3,54,5,2,6,0
+has_property,5,7,9,6,5,0
+has_function,3,6,6,2,3,1
+causes,3,7,3,5,4,2
