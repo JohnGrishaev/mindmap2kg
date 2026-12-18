@@ -24,7 +24,7 @@ import logging
 import sys
 from pathlib import Path
 
-import mindmap2kg  # noqa: F401
+import mindmap2kg  # noqa
 from mindmap2kg.annotation.wikidata_extractor import (
     BIOLOGY_SEEDS_DEFAULT,
     BIOLOGY_SEEDS_TARGETED,
@@ -45,7 +45,7 @@ def main():
     ap.add_argument("--output",   default="data/labeled/annotations.csv")
     ap.add_argument("--seeds-file", default=None,
                     help="Файл со списком seed-терминов (по одному на строку). "
-                         "Если задан — приоритет над --seeds-set.")
+                         "Если задан - приоритет над --seeds-set.")
     ap.add_argument("--seeds-set", default="full",
                     choices=list(SEED_SETS.keys()),
                     help="Какой встроенный список использовать (default: full).")

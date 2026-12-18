@@ -2,12 +2,12 @@
 Воспроизводимая оценка классификатора на реальных картах FreeMind.
 
 Что делает:
-  1. Берёт золотую разметку из data/real/to_label.xlsx (лист pairs).
+  1. Берет золотую разметку из data/real/to_label.xlsx (лист pairs).
   2. Прогоняет каждую карту из data/real/maps через тот же путь, что и
      scripts/labeling.py export: parser -> pairing -> features -> classifier
      (конфиг и модель берутся из --config, по умолчанию exp_maps).
   3. Выкидывает связи с gold из exclude_from_primary (associated_with) и
-     пустой gold — так же, как это делают train_classifier.py и
+     пустой gold - так же, как это делают train_classifier.py и
      evaluate_repeated.py.
   4. Считает accuracy и macro-F1, правила-ориентиры, метрики по классам,
      разбивку по картам, матрицу ошибок, таблицу ошибок, доверительные
@@ -24,10 +24,10 @@
 Результаты: {out-prefix}.md, {out-prefix}_errors.csv, {out-prefix}_confusion.csv
 (CSV в utf-8-sig, чтобы Excel не ломал кириллицу).
 
-Определение macro-F1 — то же, что в проекте: среднее F1 по классам, которые
+Определение macro-F1 - то же, что в проекте: среднее F1 по классам, которые
 реально встречаются в gold (labels = классы из y_true). Класс precedes в
 реальных картах не встречается, поэтому в среднее не входит; вариант «по всем
-классам модели» (precedes даёт F1 = 0) печатается отдельной строкой.
+классам модели» (precedes дает F1 = 0) печатается отдельной строкой.
 """
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-import mindmap2kg  # noqa: F401  — регистрирует плагины
+import mindmap2kg  # noqa - регистрирует плагины
 from mindmap2kg.core.config import load_config, load_taxonomy
 from mindmap2kg.core.registry import get
 
@@ -47,7 +47,7 @@ RELATIONS = ["has_part", "has_example", "has_property", "has_function",
 
 
 # --------------------------------------------------------------------------
-# Данные
+# данные
 # --------------------------------------------------------------------------
 
 def load_gold(path: Path) -> pd.DataFrame:
@@ -87,7 +87,7 @@ def predict_all(maps_dir: Path, cfg, taxonomy) -> pd.DataFrame:
 
 
 # --------------------------------------------------------------------------
-# Метрики
+# метрики
 # --------------------------------------------------------------------------
 
 def macro_f1(y_true, y_pred, labels=None) -> float:
@@ -145,13 +145,13 @@ def baselines(ev: pd.DataFrame, classes: list[str]) -> pd.DataFrame:
 
 
 # --------------------------------------------------------------------------
-# Отчёт
+# отчет
 # --------------------------------------------------------------------------
 
 def md_table(df: pd.DataFrame, floatfmt: str = "{:.3f}") -> str:
     def fmt(v):
         if isinstance(v, (float, np.floating)):
-            return "—" if np.isnan(v) else floatfmt.format(v)
+            return "-" if np.isnan(v) else floatfmt.format(v)
         return str(v)
     head = "| " + " | ".join(df.columns) + " |"
     sep = "|" + "|".join("---" for _ in df.columns) + "|"
@@ -166,11 +166,11 @@ def main() -> int:
     ap.add_argument("--gold", default="data/real/to_label.xlsx",
                     help="xlsx с колонками map,u_id,v_id,gold (лист pairs)")
     ap.add_argument("--gold-csv", default="data/real/real_maps_gold.csv",
-                    help="csv для перекрёстной проверки gold ('' — пропустить)")
+                    help="csv для перекрестной проверки gold ('' - пропустить)")
     ap.add_argument("--train-csv", default="data/labeled/maps_llm.csv",
-                    help="обучающая разметка exp_maps, для сравнения доли листьев по классам ('' — пропустить)")
+                    help="обучающая разметка exp_maps, для сравнения доли листьев по классам ('' - пропустить)")
     ap.add_argument("--out-prefix", default="reports/real_maps_eval")
-    ap.add_argument("--bootstrap", type=int, default=2000, help="число повторов, 0 — без интервалов")
+    ap.add_argument("--bootstrap", type=int, default=2000, help="число повторов, 0 - без интервалов")
     ap.add_argument("--seed", type=int, default=42)
     args = ap.parse_args()
 
@@ -246,7 +246,7 @@ def main() -> int:
     ev["is_leaf"] = ev["topo_v_is_leaf"].astype(float) > 0.5
     ev["ok"] = ev["gold"] == ev["predicted"]
     leaf_tab = (ev.groupby(["gold", "is_leaf"]).ok.agg(["sum", "count"]).reset_index()
-                .rename(columns={"gold": "gold", "is_leaf": "потомок — лист", "sum": "верно", "count": "связей"}))
+                .rename(columns={"gold": "gold", "is_leaf": "потомок - лист", "sum": "верно", "count": "связей"}))
     leaf_tab["accuracy"] = leaf_tab["верно"] / leaf_tab["связей"]
     nl = ev[(~ev["is_leaf"]) & ev["gold"].isin(["has_property", "has_function", "causes"])]
     bins = [0, 0.5, 0.6, 0.7, 1.0001]
@@ -277,7 +277,7 @@ def main() -> int:
       f"{int(m['gold'].isin(excluded).sum())}; **в оценке: {len(ev)}**.")
     P("- Распределение gold: " + ", ".join(f"{k} {v}" for k, v in gold_dist.items()) + ".")
     P(f"- Классы в оценке: {', '.join(model_classes)} "
-      f"(в gold нет: {', '.join(c for c in model_classes if c not in classes) or '—'}).\n")
+      f"(в gold нет: {', '.join(c for c in model_classes if c not in classes) or '-'}).\n")
     P("## Основные метрики\n")
     P(f"- accuracy: **{acc:.3f}** ({int((y == yp).sum())} из {len(y)})")
     P(f"- macro-F1 по классам gold ({len(classes)}): **{f1_gold:.3f}**  ← основная цифра, как в проекте")
@@ -295,11 +295,11 @@ def main() -> int:
     P(md_table(bl))
     P("\n## Метрики по классам\n")
     P(md_table(pc))
-    P("\n## Матрица ошибок (строки — gold, столбцы — предсказание)\n")
+    P("\n## Матрица ошибок (строки - gold, столбцы - предсказание)\n")
     P(md_table(cm.reset_index(), "{}"))
     P("\n## По картам\n")
     P(md_table(by_map))
-    P("\n«macro-F1 без этой карты» — macro-F1 на остальных картах: чем он выше базовой цифры, "
+    P("\n«macro-F1 без этой карты» - macro-F1 на остальных картах: чем он выше базовой цифры, "
       "тем сильнее карта тянет результат вниз.\n")
     P("## Ошибки и листовость потомка\n")
     P(md_table(leaf_tab))
@@ -307,14 +307,14 @@ def main() -> int:
       f"{int(nl['ok'].sum())}. Предсказания для них: "
       + ", ".join(f"{k} {v}" for k, v in nl['predicted'].value_counts().items()) + ".\n")
     if train_cmp is not None:
-        P("Доля связей, у которых потомок — лист (признак topo_v_is_leaf), в обучающих и реальных картах:\n")
+        P("Доля связей, у которых потомок - лист (признак topo_v_is_leaf), в обучающих и реальных картах:\n")
         P(md_table(train_cmp, "{:.2f}"))
         P("")
     P("## Уверенность модели и точность\n")
     P(md_table(conf_tab))
     P(f"\nПри уверенности ≥ 0.7: {int(hi.sum())} связей ({hi.mean():.0%}), accuracy {ev.loc[hi, 'ok'].mean():.3f}; "
       f"при меньшей: {int((~hi).sum())} связей, accuracy {ev.loc[~hi, 'ok'].mean():.3f}. "
-      "Порог 0.7 выбран по виду таблицы, не подбирался — это описание, не настройка.\n")
+      "Порог 0.7 выбран по виду таблицы, не подбирался - это описание, не настройка.\n")
     P("## Контроль воспроизводимости\n")
     for c in checks:
         P(f"- {c}")

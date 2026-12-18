@@ -2,7 +2,7 @@
 Генератор синтетических ментальных карт из небольшой биологической онтологии.
 Используется для тестирования пайплайна, пока нет реальных карт от студентов.
 
-На выходе — файлы FreeMind (.mm) в data/raw/.
+На выходе - файлы FreeMind (.mm) в data/raw/.
 
 Поскольку структура онтологии задана вручную с известными типами связей,
 эти карты также служат seed-данными для будущей обучающей выборки
@@ -17,8 +17,8 @@ from pathlib import Path
 from lxml import etree
 
 
-# Микро-онтология биологии. Структура: parent -> [(child, relation_type), ...]
-# Типы связей соответствуют configs/taxonomy.yaml.
+# микро-онтология биологии. структура: parent -> [(child, relation_type), ...]
+# типы связей соответствуют configs/taxonomy.yaml.
 ONTOLOGY: dict[str, list[tuple[str, str]]] = {
     "Биология": [
         ("Клетка", "has_example"),
@@ -49,7 +49,7 @@ ONTOLOGY: dict[str, list[tuple[str, str]]] = {
     "Лист": [
         ("Хлоропласт", "has_part"),
         ("Устьица",    "has_part"),
-        ("Зелёный",    "has_property"),
+        ("Зеленый",    "has_property"),
     ],
     "Хлоропласт": [
         ("Хлорофилл", "has_part"),
@@ -98,7 +98,7 @@ def build_subtree(root_label: str, max_depth: int = 4) -> etree._Element:
         visited.add(label)
         for child_label, rel_type in ONTOLOGY.get(label, []):
             child_node = make_node(child_label, depth + 1)
-            # Сохраняем "истинную" разметку как атрибут — её можно потом
+            # сохраняем "истинную" разметку как атрибут - ее можно потом
             # использовать как gold label для обучения.
             child_node.set("GOLD_RELATION", rel_type)
             node.append(child_node)

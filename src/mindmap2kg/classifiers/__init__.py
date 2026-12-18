@@ -1,8 +1,8 @@
 """Классификаторы типов связей."""
-from . import dummy  # noqa: F401
+from . import dummy  # noqa
 
-# Sklearn — опциональная зависимость.
+# sklearn - опциональная зависимость.
 try:
-    from . import sklearn_wrapper  # noqa: F401
+    from . import sklearn_wrapper  # noqa
 except ImportError:
     pass

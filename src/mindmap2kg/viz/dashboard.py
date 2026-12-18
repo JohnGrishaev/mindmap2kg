@@ -18,19 +18,19 @@ from pathlib import Path
 import streamlit as st
 import pandas as pd
 
-import mindmap2kg  # noqa: F401 — регистрирует плагины
+import mindmap2kg  # noqa - регистрирует плагины
 from mindmap2kg.core.artifacts import ArtifactStore
 from mindmap2kg.core.config import load_config, load_taxonomy
 from mindmap2kg.core.pipeline import Pipeline
 
 
 st.set_page_config(page_title="mindmap2kg", layout="wide")
-st.title("mindmap2kg — преобразование mind-map в граф знаний")
+st.title("mindmap2kg - преобразование mind-map в граф знаний")
 
 tabs = st.tabs(["📤 Upload & Run", "🏷️ Annotate", "🧪 Train", "📊 Compare Runs"])
 
 # ---------------------------------------------------------------------------
-# Tab 1: Upload & Run
+# tab 1: upload & run
 # ---------------------------------------------------------------------------
 with tabs[0]:
     col1, col2 = st.columns([1, 2])
@@ -58,13 +58,13 @@ with tabs[0]:
             with st.spinner("Прогон пайплайна..."):
                 kg = pipeline.run(tmp_path)
 
-            st.success(f"Готово. {len(kg.nodes)} узлов, {len(kg.edges)} рёбер.")
+            st.success(f"Готово. {len(kg.nodes)} узлов, {len(kg.edges)} ребер.")
 
-            # Распределение типов связей
+            # распределение типов связей
             rel_dist = pd.Series([e.relation for e in kg.edges]).value_counts()
             st.bar_chart(rel_dist)
 
-            # Таблица рёбер
+            # таблица ребер
             edges_df = pd.DataFrame([
                 {
                     "source": next(n.text for n in kg.nodes if n.id == e.source),
@@ -79,7 +79,7 @@ with tabs[0]:
             Path(tmp_path).unlink(missing_ok=True)
 
 # ---------------------------------------------------------------------------
-# Tab 2-4: заглушки
+# tab 2-4: заглушки
 # ---------------------------------------------------------------------------
 with tabs[1]:
     st.info("TODO: интерфейс ручной разметки пар (annotation/streamlit_app.py).")

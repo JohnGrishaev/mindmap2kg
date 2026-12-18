@@ -1,5 +1,5 @@
 """Smoke-тест: проверяем, что все плагины зарегистрированы."""
-import mindmap2kg  # noqa: F401
+import mindmap2kg  # noqa
 from mindmap2kg.core.registry import list_registered
 
 

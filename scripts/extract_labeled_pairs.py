@@ -2,7 +2,7 @@
 Размеченные ментальные карты (.mm с атрибутом GOLD_RELATION) → таблица пар.
 
 Каждое ребро карты становится строкой с колонками u_text, v_text, relation,
-seed (имя карты — по нему идёт групповое разбиение), source и признаками
+seed (имя карты - по нему идет групповое разбиение), source и признаками
 топологии topo_*, вычисленными по настоящему дереву карты тем же
 экстрактором, что и в пайплайне. Ребра без GOLD_RELATION пропускаются.
 
@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pandas as pd
 
-import mindmap2kg  # noqa: F401  — регистрирует плагины
+import mindmap2kg  # noqa - регистрирует плагины
 from mindmap2kg.core.registry import get
 
 

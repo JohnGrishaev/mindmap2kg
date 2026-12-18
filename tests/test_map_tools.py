@@ -5,9 +5,9 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from extract_labeled_pairs import map_to_pairs  # noqa: E402
-from outline_to_mm import parse_outlines  # noqa: E402
-from lxml import etree  # noqa: E402
+from extract_labeled_pairs import map_to_pairs  # noqa
+from outline_to_mm import parse_outlines  # noqa
+from lxml import etree  # noqa
 
 OUTLINE = """# Клетка
 Клетка

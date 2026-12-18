@@ -28,20 +28,20 @@ class Pipeline:
         self.taxonomy = taxonomy
 
     def run(self, input_file: str) -> KnowledgeGraph:
-        # --- 1. Парсинг ---
+        # --- 1. парсинг ---
         Parser = get("parser", self.config.parser.name)
         mm = Parser(**self.config.parser.options).parse(input_file)
         self.store.save_mindmap(mm, "01_graph")
-        print(f"  [01 parse]      узлов: {len(mm.nodes)}, рёбер: {len(mm.edges)}")
+        print(f"  [01 parse]      узлов: {len(mm.nodes)}, ребер: {len(mm.edges)}")
 
-        # --- 2. Выделение пар ---
+        # --- 2. выделение пар ---
         Pairing = get("pairing", self.config.pairing.name)
         pairs: list[CandidatePair] = Pairing(**self.config.pairing.options).extract(mm)
         pairs_df = pd.DataFrame([p.__dict__ for p in pairs])
         self.store.save_table(pairs_df, "02_pairs")
         print(f"  [02 pairing]    пар-кандидатов: {len(pairs)}")
 
-        # --- 3. Признаки ---
+        # --- 3. признаки ---
         features_df = pairs_df.copy()
         cols_before = set(features_df.columns)
         for fspec in self.config.features:
@@ -51,7 +51,7 @@ class Pipeline:
         self.store.save_table(features_df, "03_features")
         print(f"  [03 features]   новых признаков: {len(new_cols)}  ({', '.join(new_cols[:6])}{'...' if len(new_cols) > 6 else ''})")
 
-        # --- 4. Классификация ---
+        # --- 4. классификация ---
         ClfCls = get("classifier", self.config.classifier.name)
         clf = ClfCls(taxonomy=self.taxonomy, **self.config.classifier.options)
         predictions: list[Prediction] = clf.predict(features_df)
@@ -62,7 +62,7 @@ class Pipeline:
         print(f"  [04 classify]   предсказаний: {len(predictions)}  "
               f"({', '.join(f'{k}={v}' for k, v in dist.most_common(3))}...)")
 
-        # --- 5. Сборка KG ---
+        # --- 5. сборка kg ---
         pred_by_pair = {p.pair_id: p for p in predictions}
         kg_edges = []
         for e in mm.edges:
@@ -81,7 +81,7 @@ class Pipeline:
             run_id=self.config.run_id,
         )
 
-        # --- 6. Экспорт ---
+        # --- 6. экспорт ---
         for exp_spec in self.config.exporters:
             ExpCls = get("exporter", exp_spec.name)
             exporter = ExpCls(**exp_spec.options)

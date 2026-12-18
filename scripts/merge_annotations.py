@@ -8,10 +8,10 @@
   → data/labeled/annotations_merged.csv
 
 Правила склейки:
-  * берётся объединение всех колонок (отсутствующие — пустые);
+  * берется объединение всех колонок (отсутствующие - пустые);
   * после конкатенации удаляются дубликаты по (u_text, v_text, relation);
   * приоритет источника при коллизиях (одна и та же пара u→v разных
-    relation) — по порядку файлов в командной строке: первая входная
+    relation) - по порядку файлов в командной строке: первая входная
     таблица побеждает. Конкурирующие записи логируются.
 
 Использование:
@@ -53,18 +53,18 @@ def main() -> int:
     merged = pd.concat(frames, ignore_index=True, sort=False)
     print(f"\nИтого до дедупликации: {len(merged)}")
 
-    # Полные дубликаты (u,v,relation) — оставляем первое вхождение
+    # полные дубликаты (u,v,relation) - оставляем первое вхождение
     before = len(merged)
     merged = merged.drop_duplicates(subset=["u_text", "v_text", "relation"],
                                      keep="first")
     print(f"После удаления точных дублей: {len(merged)} (-{before - len(merged)})")
 
-    # Коллизии: один (u,v) с разным relation
+    # коллизии: один (u,v) с разным relation
     pair_rel = merged.groupby(["u_text", "v_text"])["relation"].nunique()
     collisions = pair_rel[pair_rel > 1]
     if len(collisions) > 0:
-        print(f"\n⚠ Коллизий (одна пара — разный relation): {len(collisions)}")
-        # Берём первый по порядку входных файлов
+        print(f"\n⚠ Коллизий (одна пара - разный relation): {len(collisions)}")
+        # берем первый по порядку входных файлов
         first_only = merged.drop_duplicates(subset=["u_text", "v_text"],
                                              keep="first")
         dropped = len(merged) - len(first_only)

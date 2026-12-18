@@ -1,4 +1,4 @@
-# Отчёт об обучении: `exp_gbm_sbert`
+# Отчет об обучении: `exp_gbm_sbert`
 
 - backend: **gbm**
 - per-seed cap: 100
@@ -34,7 +34,7 @@
 | has_part     |      0.1786 |   0.25   | 0.2083 |        20 |
 | has_property |      0.25   |   0.1667 | 0.2    |        24 |
 
-### Confusion matrix (строки — true, столбцы — pred)
+### Confusion matrix (строки - true, столбцы - pred)
 
 |              |   causes |   has_example |   has_function |   has_part |   has_property |
 |:-------------|---------:|--------------:|---------------:|-----------:|---------------:|

@@ -1,25 +1,25 @@
 """
 SBERT-эмбеддинги текстов узлов + производные численные признаки.
 
-Модель по умолчанию — sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+Модель по умолчанию - sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
 (384-мерные эмбеддинги, RU/EN из коробки, ~120 MB).
 Альтернативы: cointegrated/rubert-tiny2 (быстрее, 312 dim, RU-only).
 
 Что добавляет в DataFrame:
-  * sbert_cos       — косинусная близость u и v
-  * sbert_l2        — евклидово расстояние
-  * sbert_dot       — скалярное произведение (на нормализованных векторах = cos)
-  * sbert_u_*       — компоненты вектора u (опционально, флаг include_vectors)
-  * sbert_v_*       — компоненты вектора v
-  * sbert_diff_*    — поэлементная разность u - v
-  * sbert_hadamard_* — поэлементное произведение u * v
+  * sbert_cos       - косинусная близость u и v
+  * sbert_l2        - евклидово расстояние
+  * sbert_dot       - скалярное произведение (на нормализованных векторах = cos)
+  * sbert_u_*       - компоненты вектора u (опционально, флаг include_vectors)
+  * sbert_v_*       - компоненты вектора v
+  * sbert_diff_*    - поэлементная разность u - v
+  * sbert_hadamard_* - поэлементное произведение u * v
 
 По умолчанию include_vectors=False: для GBM на лексических+топо+скалярных
 SBERT-признаках уже достаточно сигнала, а полные векторы (384*4 = 1536 колонок)
-раздувают таблицу. Для MLP/нейросети — включить.
+раздувают таблицу. Для MLP/нейросети - включить.
 
 Кэш эмбеддингов: словарь text → np.ndarray, лежит на диске рядом с моделью.
-Это критично — мы вызываем фичер на каждом запуске пайплайна.
+Это критично - мы вызываем фичер на каждом запуске пайплайна.
 """
 from __future__ import annotations
 
@@ -71,7 +71,7 @@ class SBertFeatures(BaseFeature):
                 with p.open("rb") as f:
                     return pickle.load(f)
             except Exception as e:
-                logger.warning("Кэш SBERT повреждён, начинаю заново: %s", e)
+                logger.warning("Кэш SBERT поврежден, начинаю заново: %s", e)
         return {}
 
     def _save_cache(self) -> None:
@@ -81,7 +81,7 @@ class SBertFeatures(BaseFeature):
     def _ensure_model(self) -> None:
         if self._model is not None:
             return
-        # импорт ленивый: sentence-transformers — тяжёлая зависимость
+        # импорт ленивый: sentence-transformers - тяжелая зависимость
         try:
             from sentence_transformers import SentenceTransformer
         except ImportError as e:
@@ -96,7 +96,7 @@ class SBertFeatures(BaseFeature):
 
     def _embed(self, texts: list[str]) -> np.ndarray:
         """Возвращает матрицу эмбеддингов (len(texts), dim). С кэшем."""
-        # Что нужно реально вычислить
+        # что нужно реально вычислить
         missing = [t for t in texts if t not in self._cache]
         if missing:
             self._ensure_model()
@@ -118,7 +118,7 @@ class SBertFeatures(BaseFeature):
         u_vecs = self._embed(df["u_text"].astype(str).tolist())
         v_vecs = self._embed(df["v_text"].astype(str).tolist())
 
-        # Скаляры
+        # скаляры
         if self.normalize:
             df["sbert_cos"] = (u_vecs * v_vecs).sum(axis=1)
             df["sbert_dot"] = df["sbert_cos"]  # на нормализованных = то же самое
@@ -130,7 +130,7 @@ class SBertFeatures(BaseFeature):
         df["sbert_l2"] = np.linalg.norm(u_vecs - v_vecs, axis=1)
 
         if self.include_vectors:
-            # Одним concat: по одной колонке pandas строит 1536 копий таблицы.
+            # одним concat: по одной колонке pandas строит 1536 копий таблицы.
             dim = u_vecs.shape[1]
             blocks = {"u": u_vecs, "v": v_vecs,
                       "diff": u_vecs - v_vecs, "hadamard": u_vecs * v_vecs}

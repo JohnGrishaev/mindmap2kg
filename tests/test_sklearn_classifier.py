@@ -1,4 +1,4 @@
-"""Smoke-тесты sklearn-обёртки (без SBERT, на синтетических числовых признаках)."""
+"""Smoke-тесты sklearn-обертки (без SBERT, на синтетических числовых признаках)."""
 import pandas as pd
 import pytest
 
@@ -7,7 +7,7 @@ pytest.importorskip("sklearn")
 import yaml
 from pathlib import Path
 
-import mindmap2kg  # noqa: F401  — регистрирует плагины
+import mindmap2kg  # noqa - регистрирует плагины
 from mindmap2kg.classifiers.sklearn_wrapper import (
     SklearnClassifier, select_feature_columns,
 )
@@ -32,7 +32,7 @@ def test_select_feature_columns_skips_ids():
 
 
 def test_select_feature_columns_skips_metadata_leak():
-    """curated_version есть только у пар precedes — это не признак."""
+    """curated_version есть только у пар precedes - это не признак."""
     df = pd.DataFrame({
         "relation": ["precedes", "has_part"],
         "curated_version": [0.1, None],
@@ -72,7 +72,7 @@ def test_fit_predict_save_load(tmp_path):
 
 def test_tfidf_logreg_uses_label_text(tmp_path):
     """tfidf_logreg учится по тексту меток: суффикс -ость → has_property."""
-    props = ["прозрачность", "твёрдость", "вязкость", "плотность", "упругость",
+    props = ["прозрачность", "твердость", "вязкость", "плотность", "упругость",
              "прочность", "текучесть", "летучесть", "хрупкость", "мягкость"]
     parts = ["корень", "стебель", "лист", "ядро", "рибосома",
              "мембрана", "цветок", "плод", "семя", "почка"]
@@ -86,7 +86,7 @@ def test_tfidf_logreg_uses_label_text(tmp_path):
     clf = SklearnClassifier(taxonomy=_taxonomy(), backend="tfidf_logreg")
     clf.fit(df, df["relation"])
     test = pd.DataFrame({"pair_id": ["t1", "t2"], "u_text": ["вода", "растение"],
-                         "v_text": ["солёность", "лист"], "lex_len_v": [9, 4]})
+                         "v_text": ["соленость", "лист"], "lex_len_v": [9, 4]})
     assert [p.relation for p in clf.predict(test)] == ["has_property", "has_part"]
 
     path = tmp_path / "m.joblib"

@@ -3,7 +3,7 @@
 
 Два шага:
 
-1. export — все .mm-карты папки → одна таблица Excel (.xlsx): по строке на
+1. export - все .mm-карты папки → одна таблица Excel (.xlsx): по строке на
    связь «родитель → потомок», с предсказанием модели и пустой колонкой
    gold, куда вписывается правильный тип связи.
 
@@ -11,7 +11,7 @@
            --config configs/experiments/exp_maps.yaml \\
            --output data/real/to_label.xlsx
 
-2. apply — проверенная таблица → копии карт с атрибутом GOLD_RELATION
+2. apply - проверенная таблица → копии карт с атрибутом GOLD_RELATION
    (тот же формат, что у сгенерированных карт). Дальше их можно прогнать
    через scripts/extract_labeled_pairs.py и использовать как тестовый набор.
 
@@ -19,7 +19,7 @@
            --maps-dir data/real/maps --out-dir data/real/labeled_maps
 
 Допустимые значения gold: has_part, has_example, has_property, has_function,
-causes, precedes, associated_with. Пустая клетка gold — связь пропускается.
+causes, precedes, associated_with. Пустая клетка gold - связь пропускается.
 Открывать и сохранять таблицу можно в Excel: формат .xlsx не ломает
 кириллицу (в отличие от CSV).
 """
@@ -33,7 +33,7 @@ from pathlib import Path
 import pandas as pd
 from lxml import etree
 
-import mindmap2kg  # noqa: F401  — регистрирует плагины
+import mindmap2kg  # noqa - регистрирует плагины
 from mindmap2kg.core.config import load_config, load_taxonomy
 from mindmap2kg.core.registry import get
 
@@ -77,11 +77,11 @@ def cmd_export(args) -> int:
     with pd.ExcelWriter(out, engine="openpyxl") as xw:
         df[COLUMNS].to_excel(xw, sheet_name="pairs", index=False)
         pd.DataFrame({"gold": RELATIONS, "значение": [
-            "часть – целое (Клетка → Ядро)",
-            "род – вид, пример (Органоиды → Митохондрия)",
+            "часть - целое (Клетка → Ядро)",
+            "род - вид, пример (Органоиды → Митохондрия)",
             "свойство (Роговица → Прозрачность)",
             "функция (Митохондрия → Синтез АТФ)",
-            "причина – следствие (Курение → Рак легких)",
+            "причина - следствие (Курение → Рак легких)",
             "следующий этап (Профаза → Метафаза)",
             "прочее, в т. ч. связь с узлом-заголовком (Клетка → Строение)",
         ]}).to_excel(xw, sheet_name="типы связей", index=False)
@@ -106,9 +106,9 @@ def cmd_apply(args) -> int:
     for name, g in df.groupby("map"):
         src = Path(args.maps_dir) / name
         labels = dict(zip(g["v_id"], g["gold"]))
-        # Файл не пересериализуем (это ломало открытие в FreeMind/Freeplane:
+        # файл не пересериализуем (это ломало открытие в freemind/freeplane:
         # терялись заголовок и экранирование): атрибут вписывается в исходный
-        # текст. ID узлов назначает парсер: из атрибута ID, иначе n<порядковый номер>.
+        # текст. id узлов назначает парсер: из атрибута id, иначе n<порядковый номер>.
         text = src.read_text(encoding="utf-8")
         counter = [0]
 
@@ -126,7 +126,7 @@ def cmd_apply(args) -> int:
             return tag
 
         text = re.sub(r"<node\b[^>]*>", add_attr, text)
-        etree.fromstring(text.encode("utf-8"))  # проверка, что XML остался корректным
+        etree.fromstring(text.encode("utf-8"))  # проверка, что xml остался корректным
         (out_dir / name).write_text(text, encoding="utf-8")
     print(f"Размечено связей: {n_set} из {len(df)} → {out_dir}")
     return 0

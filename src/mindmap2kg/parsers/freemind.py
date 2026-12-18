@@ -46,12 +46,12 @@ class FreeMindParser(BaseParser):
 
     def _walk(self, elem, parent_id: str | None, depth: int,
               nodes: list[Node], edges: list[Edge]) -> None:
-        # Используем ID из файла, иначе генерируем
+        # используем id из файла, иначе генерируем
         nid = elem.get("ID") or f"n{self._counter}"
         self._counter += 1
         text = (elem.get("TEXT") or "").strip()
 
-        # Метаданные: цвет, иконки, прочие атрибуты — складываем целиком
+        # метаданные: цвет, иконки, прочие атрибуты - складываем целиком
         meta = {k: v for k, v in elem.attrib.items() if k not in ("ID", "TEXT")}
 
         nodes.append(Node(id=nid, text=text, depth=depth, metadata=meta))

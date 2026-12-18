@@ -1,4 +1,4 @@
-# Отчёт об обучении: `exp_tfidf_sbert`
+# Отчет об обучении: `exp_tfidf_sbert`
 
 - backend: **tfidf_logreg**
 - per-seed cap: 100
@@ -36,7 +36,7 @@
 | has_property |      0.4    |   0.3    | 0.3429 |        20 |
 | precedes     |      0.2941 |   0.8333 | 0.4348 |        18 |
 
-### Confusion matrix (строки — true, столбцы — pred)
+### Confusion matrix (строки - true, столбцы - pred)
 
 |              |   causes |   has_example |   has_function |   has_part |   has_property |   precedes |
 |:-------------|---------:|--------------:|---------------:|-----------:|---------------:|-----------:|

@@ -1,4 +1,4 @@
-# Отчёт об обучении: `exp_logreg_sbert`
+# Отчет об обучении: `exp_logreg_sbert`
 
 - backend: **logreg**
 - per-seed cap: 100
@@ -34,7 +34,7 @@
 | has_part     |       0.175 |   0.35   | 0.2333 |        20 |
 | has_property |       0.15  |   0.25   | 0.1875 |        24 |
 
-### Confusion matrix (строки — true, столбцы — pred)
+### Confusion matrix (строки - true, столбцы - pred)
 
 |              |   causes |   has_example |   has_function |   has_part |   has_property |
 |:-------------|---------:|--------------:|---------------:|-----------:|---------------:|

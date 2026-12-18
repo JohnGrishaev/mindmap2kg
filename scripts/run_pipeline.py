@@ -7,8 +7,8 @@ import argparse
 import sys
 from pathlib import Path
 
-# Триггерим регистрацию плагинов
-import mindmap2kg  # noqa: F401
+# триггерим регистрацию плагинов
+import mindmap2kg  # noqa
 from mindmap2kg.core.artifacts import ArtifactStore
 from mindmap2kg.core.config import load_config, load_taxonomy
 from mindmap2kg.core.pipeline import Pipeline
@@ -41,7 +41,7 @@ def main():
 
     print(f"\n=== Готово ===")
     print(f"  Узлов в KG:  {len(kg.nodes)}")
-    print(f"  Рёбер в KG:  {len(kg.edges)}")
+    print(f"  Ребер в KG:  {len(kg.edges)}")
 
 
 if __name__ == "__main__":

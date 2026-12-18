@@ -1,4 +1,4 @@
-# Техническая документация — mindmap2kg
+# Техническая документация - mindmap2kg
 
 ## Что делает система
 
@@ -20,7 +20,7 @@ pip install -e ".[text,ml,ui]"
 streamlit run src/mindmap2kg/viz/dashboard.py
 ```
 
-Откроется браузер. Загружаешь `.mm` файл — получаешь таблицу пар и граф.
+Откроется браузер. Загружаешь `.mm` файл - получаешь таблицу пар и граф.
 
 ---
 
@@ -31,13 +31,13 @@ mindmap2kg/
 │
 ├── src/mindmap2kg/
 │   ├── core/               # ядро: схемы данных, реестр плагинов, оркестратор
-│   │   ├── schemas.py      # dataclass-контракты: MindMap, KnowledgeGraph, Edge
+│   │   ├── schemas.py      # dataclass-контракты: mindmap, knowledgegraph, edge
 │   │   ├── registry.py     # декоратор @register и функция get_plugin()
-│   │   ├── pipeline.py     # оркестратор — запускает шаги по порядку
-│   │   └── config.py       # чтение YAML-конфига
+│   │   ├── pipeline.py     # оркестратор - запускает шаги по порядку
+│   │   └── config.py       # чтение yaml-конфига
 │   │
 │   ├── parsers/
-│   │   └── freemind.py     # читает .mm файл → объект MindMap
+│   │   └── freemind.py     # читает .mm файл → объект mindmap
 │   │
 │   ├── pairing/
 │   │   └── parent_child.py # обходит дерево → список пар (родитель, потомок)
@@ -50,27 +50,27 @@ mindmap2kg/
 │   │       └── topology.py        # глубина узла, число соседей, число потомков
 │   │
 │   ├── classifiers/
-│   │   ├── sklearn_wrapper.py     # обёртка над scikit-learn (GBM / RF / LogReg)
+│   │   ├── sklearn_wrapper.py     # обертка над scikit-learn (gbm / rf / logreg)
 │   │   └── dummy.py               # заглушка для тестирования без модели
 │   │
 │   ├── annotation/
 │   │   ├── balance.py             # балансировка классов перед обучением
-│   │   └── wikidata_extractor.py  # SPARQL-запросы к Викидате
+│   │   └── wikidata_extractor.py  # sparql-запросы к викидате
 │   │
 │   ├── exporters/
-│   │   ├── graphml_exp.py         # сохраняет граф в .graphml (для Gephi)
+│   │   ├── graphml_exp.py         # сохраняет граф в .graphml (для gephi)
 │   │   └── jsonld.py              # сохраняет граф в .json (семантический формат)
 │   │
 │   └── viz/
-│       └── dashboard.py           # веб-интерфейс на Streamlit
+│       └── dashboard.py           # веб-интерфейс на streamlit
 │
 ├── scripts/
-│   ├── extract_wikidata.py        # скачивает обучающие пары из Викидаты
-│   ├── seed_precedes.py           # генерирует пары «предшествует» из YAML
+│   ├── extract_wikidata.py        # скачивает обучающие пары из викидаты
+│   ├── seed_precedes.py           # генерирует пары «предшествует» из yaml
 │   ├── merge_annotations.py       # объединяет несколько источников данных
-│   ├── train_classifier.py        # обучает модель и сохраняет отчёт
+│   ├── train_classifier.py        # обучает модель и сохраняет отчет
 │   ├── compare_runs.py            # сравнивает результаты нескольких обучений
-│   └── run_pipeline.py            # запускает пайплайн без интерфейса (CLI)
+│   └── run_pipeline.py            # запускает пайплайн без интерфейса (cli)
 │
 ├── configs/
 │   ├── taxonomy.yaml              # список типов связей
@@ -81,17 +81,17 @@ mindmap2kg/
 │
 ├── data/
 │   ├── labeled/
-│   │   └── annotations.csv        # 2018 размеченных пар — обучающий датасет
+│   │   └── annotations.csv        # 2018 размеченных пар - обучающий датасет
 │   └── cache/sbert/               # кэш числовых представлений слов
 │
 ├── models/
-│   └── exp_baseline_gbm.joblib    # сохранённая обученная модель
+│   └── exp_baseline_gbm.joblib    # сохраненная обученная модель
 │
 ├── reports/
-│   ├── exp_rf_sbert.md            # отчёт по Random Forest
-│   ├── exp_gbm_sbert.md           # отчёт по GBM
-│   ├── exp_logreg_sbert.md        # отчёт по логистической регрессии
-│   └── comparison.md              # сводная таблица всех трёх
+│   ├── exp_rf_sbert.md            # отчет по random forest
+│   ├── exp_gbm_sbert.md           # отчет по gbm
+│   ├── exp_logreg_sbert.md        # отчет по логистической регрессии
+│   └── comparison.md              # сводная таблица всех трех
 │
 └── pyproject.toml                 # список зависимостей, установка через pip
 ```
@@ -103,17 +103,17 @@ mindmap2kg/
 ```
 .mm файл
     ↓
-parsers/freemind.py       — читает XML-структуру карты
+parsers/freemind.py       - читает XML-структуру карты
     ↓
-pairing/parent_child.py   — достаёт все пары (родитель → потомок)
+pairing/parent_child.py   - достает все пары (родитель → потомок)
     ↓
-features/                 — считает 10 признаков для каждой пары
+features/                 - считает 10 признаков для каждой пары
     ↓
-classifiers/              — загружает models/*.joblib, предсказывает тип связи
+classifiers/              - загружает models/*.joblib, предсказывает тип связи
     ↓
-exporters/                — сохраняет граф в .graphml и .json
+exporters/                - сохраняет граф в .graphml и .json
     ↓
-viz/dashboard.py          — показывает таблицу и график в браузере
+viz/dashboard.py          - показывает таблицу и график в браузере
 ```
 
 ---
@@ -136,20 +136,20 @@ viz/dashboard.py          — показывает таблицу и графи�
 Для каждой пары вычисляется 10 чисел, которые передаются в модель.
 
 **Лексические** (`features/text/lexical_simple.py`):
-- `jaccard_char` — схожесть по парам букв
-- `jaccard_word` — схожесть по словам
-- `common_prefix_len` — длина общего начала
-- `len_ratio` — отношение длин строк
+- `jaccard_char` - схожесть по парам букв
+- `jaccard_word` - схожесть по словам
+- `common_prefix_len` - длина общего начала
+- `len_ratio` - отношение длин строк
 
 **Топологические** (`features/graph/topology.py`):
-- `depth_child` — глубина дочернего узла в дереве
-- `n_siblings` — число узлов-соседей
-- `n_children_child` — число потомков дочернего узла
+- `depth_child` - глубина дочернего узла в дереве
+- `n_siblings` - число узлов-соседей
+- `n_children_child` - число потомков дочернего узла
 
 **Смысловые** (`features/text/sbert.py`):
-- `sbert_cos` — угол между смысловыми векторами
-- `sbert_l2` — расстояние между смысловыми векторами
-- `sbert_dot` — скалярное произведение векторов
+- `sbert_cos` - угол между смысловыми векторами
+- `sbert_l2` - расстояние между смысловыми векторами
+- `sbert_dot` - скалярное произведение векторов
 
 Смысловые векторы вычисляет нейросеть `paraphrase-multilingual-MiniLM-L12-v2` (~120 МБ, скачивается один раз, работает офлайн, поддерживает русский и английский).
 
@@ -160,13 +160,13 @@ viz/dashboard.py          — показывает таблицу и графи�
 ### Подготовка данных
 
 ```bash
-# 1. Скачать пары из Викидаты
+# 1. скачать пары из викидаты
 python scripts/extract_wikidata.py --seeds-set full
 
-# 2. Сгенерировать пары «предшествует» из YAML
+# 2. сгенерировать пары «предшествует» из yaml
 python scripts/seed_precedes.py
 
-# 3. Объединить источники
+# 3. объединить источники
 python scripts/merge_annotations.py \
     data/labeled/precedes_pairs.csv \
     data/labeled/wikidata.csv \
@@ -186,14 +186,14 @@ python scripts/train_classifier.py \
 ```
 
 Параметры:
-- `--backend` — алгоритм: `gbm`, `rf` или `logreg`
-- `--per-seed-cap 100` — не более 100 пар от одного термина
-- `--per-class-cap 300` — не более 300 пар на класс
-- `--group-split` — честное разделение: все пары одного термина идут только в обучение или только в проверку
+- `--backend` - алгоритм: `gbm`, `rf` или `logreg`
+- `--per-seed-cap 100` - не более 100 пар от одного термина
+- `--per-class-cap 300` - не более 300 пар на класс
+- `--group-split` - честное разделение: все пары одного термина идут только в обучение или только в проверку
 
 После обучения появятся:
-- `models/exp_baseline_gbm.joblib` — сохранённая модель
-- `reports/exp_baseline_gbm.md` — отчёт с метриками
+- `models/exp_baseline_gbm.joblib` - сохраненная модель
+- `reports/exp_baseline_gbm.md` - отчет с метриками
 
 ### Сравнение нескольких обучений
 
@@ -211,16 +211,16 @@ python scripts/compare_runs.py reports/exp_*.md --output reports/comparison.md
 | GBM | 38,3 % | 45,3 % |
 | Логистическая регрессия | 22,8 % | 20,9 % |
 
-Класс `precedes` распознаётся с точностью 100%. Слабые места — классы `has_function` и `has_part`: мало обучающих примеров.
+Класс `precedes` распознается с точностью 100%. Слабые места - классы `has_function` и `has_part`: мало обучающих примеров.
 
 ---
 
 ## Просмотр графа в Gephi
 
 1. Открыть Gephi → File → Open → выбрать `.graphml` из `data/interim/`
-2. Вкладка **Edges** внизу → колонка `relation` — там типы связей
-3. **View → Show Edge Labels** — подписи на стрелках
-4. **Appearance → Edges → Unique color → relation** — раскраска по типу
+2. Вкладка **Edges** внизу → колонка `relation` - там типы связей
+3. **View → Show Edge Labels** - подписи на стрелках
+4. **Appearance → Edges → Unique color → relation** - раскраска по типу
 
 ---
 
@@ -238,18 +238,18 @@ python scripts/compare_runs.py reports/exp_*.md --output reports/comparison.md
 ## Зависимости
 
 ```toml
-# Базовые (устанавливаются всегда)
+# базовые (устанавливаются всегда)
 pyyaml, networkx, pandas, lxml, click, requests
 
-# Текст и смысловые признаки
+# текст и смысловые признаки
 pip install -e ".[text]"    # sentence-transformers, spacy
 
-# Классификаторы
+# классификаторы
 pip install -e ".[ml]"      # scikit-learn, torch
 
-# Интерфейс
+# интерфейс
 pip install -e ".[ui]"      # streamlit, plotly
 
-# Всё сразу
+# все сразу
 pip install -e ".[text,ml,ui]"
 ```

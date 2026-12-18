@@ -10,39 +10,39 @@
 git clone <repo>
 cd mindmap2kg
 pip install -e .             # ядро
-pip install -e ".[ui]"       # + Streamlit-дашборд и Plotly
-pip install -e ".[all]"      # всё
+pip install -e ".[ui]"       # + streamlit-дашборд и plotly
+pip install -e ".[all]"      # все
 ```
 
 ## Быстрый старт (sanity check скелета)
 
 ```bash
-# 1. Сгенерировать синтетические карты для тестирования
+# 1. сгенерировать синтетические карты для тестирования
 python scripts/generate_synthetic_maps.py
 
-# 2. Прогнать пайплайн на одной из них (с dummy-классификатором)
+# 2. прогнать пайплайн на одной из них (с dummy-классификатором)
 python scripts/run_pipeline.py data/raw/synthetic_клетка.mm
 
-# 3. Собрать обучающие данные из Wikidata (~10-15 минут на full seeds)
+# 3. собрать обучающие данные из wikidata (~10-15 минут на full seeds)
 python scripts/extract_wikidata.py --seeds-set full
 #   → data/labeled/annotations.csv
 
-# 4. Сгенерировать precedes-пары из курируемого YAML (без LLM, мгновенно)
+# 4. сгенерировать precedes-пары из курируемого yaml (без llm, мгновенно)
 python scripts/seed_precedes.py
 #   → data/labeled/precedes_pairs.csv
 
-# 5. Склеить таблицы. ВАЖНО: precedes_pairs первым, чтобы не быть
+# 5. склеить таблицы. важно: precedes_pairs первым, чтобы не быть
 #    вытесненным wikidata-парами при коллизиях.
 python scripts/merge_annotations.py \
     data/labeled/precedes_pairs.csv \
     data/labeled/annotations.csv \
     --output data/labeled/annotations.csv
 
-# 6. Аналитический отчёт по разметке
+# 6. аналитический отчет по разметке
 python scripts/analyze_annotations.py data/labeled/annotations.csv \
     --out reports/annotations_report.md
 
-# 7. Обучить модель. --group-split: пары одного процесса/seed не попадают
+# 7. обучить модель. --group-split: пары одного процесса/seed не попадают
 #    одновременно в train и test. --refit-full: после оценки модель
 #    переобучается на всех парах и сохраняется.
 python scripts/train_classifier.py \
@@ -53,28 +53,28 @@ python scripts/train_classifier.py \
 #   → models/exp_tfidf.joblib
 #   → reports/exp_tfidf.md  + confusion.csv
 
-# 7a. Оценка на 20 групповых разбиениях (среднее ± ст. откл.) — эти числа в ВКР
+# 7a. оценка на 20 групповых разбиениях (среднее ± ст. откл.) - эти числа в вкр
 python scripts/evaluate_repeated.py \
     --annotations data/labeled/annotations_v1.csv \
     --features lex lex_sbert lex_svec --backends tfidf_logreg rf logreg
 
-# 8. Запустить пайплайн с обученной моделью на карте
+# 8. запустить пайплайн с обученной моделью на карте
 python scripts/run_pipeline.py data/raw/synthetic_клетка.mm \
     --config configs/experiments/exp_maps.yaml
 
-# 9. Открыть UI (опционально)
+# 9. открыть ui (опционально)
 streamlit run src/mindmap2kg/viz/dashboard.py
 ```
 
 После п.2 в `data/interim/skeleton_demo/` появятся артефакты всех этапов:
 
 ```
-01_graph.json        # распарсенный MindMap
-02_pairs.csv         # извлечённые пары
+01_graph.json        # распарсенный mindmap
+02_pairs.csv         # извлеченные пары
 03_features.csv      # пары + признаки
 04_predictions.csv   # предсказания классификатора
-kg.graphml           # итоговый KG для Gephi
-kg.jsonld            # итоговый KG для веб-приложений
+kg.graphml           # итоговый kg для gephi
+kg.jsonld            # итоговый kg для веб-приложений
 ```
 
 ## Текущие результаты
@@ -86,34 +86,34 @@ kg.jsonld            # итоговый KG для веб-приложений
 | exp_tfidf: tfidf_logreg | Wikidata | 0.437 ± 0.056 | 28/56 |
 | rf, только лексика | Wikidata | 0.311 ± 0.042 | 21/56 |
 
-Macro-F1 — среднее по 20 групповым разбиениям (`scripts/evaluate_repeated.py`).
-Модель на Wikidata, применённая к картам, даёт лишь 0.29: пары из Wikidata
+Macro-F1 - среднее по 20 групповым разбиениям (`scripts/evaluate_repeated.py`).
+Модель на Wikidata, примененная к картам, дает лишь 0.29: пары из Wikidata
 выглядят не так, как связи в картах, и не имеют дерева. Обучение на картах
 решает обе проблемы и включает признаки топологии (+0.08).
 
 Карты в `data/generated/` сгенерированы языковой моделью (Claude) по темам
-школьного/вузовского курса биологии и размечены ею же; исходные схемы —
-`data/generated/outlines/*.txt`. Окончательная проверка — на настоящих
+школьного/вузовского курса биологии и размечены ею же; исходные схемы -
+`data/generated/outlines/*.txt`. Окончательная проверка - на настоящих
 картах (`scripts/labeling.py`, см. ниже).
 
 Важно: признаками считаются только колонки `lex_*`, `sbert_*`, `topo_*`.
 До исправления в признаки попадала служебная колонка `curated_version`
-(есть только у пар precedes) — это давало precedes F1 = 1.0 и ломало
+(есть только у пар precedes) - это давало precedes F1 = 1.0 и ломало
 применение модели к реальной карте.
 
 ## Размеченные карты
 
 ```bash
-# Схемы → .mm с атрибутом GOLD_RELATION → таблица пар с топологией
+# схемы → .mm с атрибутом gold_relation → таблица пар с топологией
 python scripts/outline_to_mm.py data/generated/outlines/*.txt --out-dir data/generated/maps
 python scripts/extract_labeled_pairs.py data/generated/maps --output data/labeled/maps_llm.csv
 
-# Обучение рабочей модели
+# обучение рабочей модели
 python scripts/train_classifier.py --annotations data/labeled/maps_llm.csv \
     --backend tfidf_logreg --no-sbert --per-seed-cap 0 --per-class-cap 0 \
     --run-id exp_maps --group-split --refit-full
 
-# Настоящие карты: выгрузка в Excel для разметки и обратно
+# настоящие карты: выгрузка в excel для разметки и обратно
 python scripts/labeling.py export data/real/maps --output data/real/to_label.xlsx
 python scripts/labeling.py apply data/real/to_label.xlsx \
     --maps-dir data/real/maps --out-dir data/real/labeled_maps
@@ -156,7 +156,7 @@ list[Prediction]
 KG (graphml, jsonld, ...)
 ```
 
-Все компоненты — плагины, регистрируются через декоратор `@register("kind", "name")`.
+Все компоненты - плагины, регистрируются через декоратор `@register("kind", "name")`.
 Один YAML-конфиг описывает весь прогон. Артефакты каждого этапа сохраняются на диск.
 
 Подробнее см. `configs/default.yaml`.
@@ -172,5 +172,5 @@ src/mindmap2kg/
 ├── classifiers/    # dummy, gbm, mlp, gnn
 ├── exporters/      # graphml, jsonld, ttl
 ├── annotation/     # сбор данных и разметка
-└── viz/            # Streamlit, Plotly
+└── viz/            # streamlit, plotly
 ```

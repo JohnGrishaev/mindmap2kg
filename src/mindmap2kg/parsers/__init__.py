@@ -1,2 +1,2 @@
 """Парсеры форматов mind-map. Импорт триггерит регистрацию плагинов."""
-from . import freemind  # noqa: F401
+from . import freemind  # noqa

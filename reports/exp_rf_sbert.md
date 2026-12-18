@@ -1,4 +1,4 @@
-# Отчёт об обучении: `exp_rf_sbert`
+# Отчет об обучении: `exp_rf_sbert`
 
 - backend: **rf**
 - per-seed cap: 100
@@ -34,7 +34,7 @@
 | has_part     |      0.2143 |   0.3    | 0.25   |        20 |
 | has_property |      0.1875 |   0.125  | 0.15   |        24 |
 
-### Confusion matrix (строки — true, столбцы — pred)
+### Confusion matrix (строки - true, столбцы - pred)
 
 |              |   causes |   has_example |   has_function |   has_part |   has_property |
 |:-------------|---------:|--------------:|---------------:|-----------:|---------------:|

@@ -1,9 +1,9 @@
 """
 Сводная таблица по нескольким прогонам обучения.
 
-Парсит markdown-отчёты из reports/*.md (формат, который пишет
+Парсит markdown-отчеты из reports/*.md (формат, который пишет
 scripts/train_classifier.py), собирает метрики в одну таблицу
-и печатает её или сохраняет в CSV/MD.
+и печатает ее или сохраняет в CSV/MD.
 
 Полезно для главы 2 ВКР: таблица «Сравнение конфигураций».
 
@@ -78,7 +78,7 @@ def main() -> int:
             print(f"⚠ {p}: не удалось распарсить", file=sys.stderr)
 
     if not rows:
-        print("Нет валидных отчётов", file=sys.stderr)
+        print("Нет валидных отчетов", file=sys.stderr)
         return 1
 
     df = pd.DataFrame(rows).sort_values("macro_f1", ascending=False)

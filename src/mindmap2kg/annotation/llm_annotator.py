@@ -1,18 +1,18 @@
 """
 LLM-аннотатор для двух задач:
 
-1. Валидация существующих пар — пройти по `annotations.csv`, попросить LLM
+1. Валидация существующих пар - пройти по `annotations.csv`, попросить LLM
    подтвердить или поправить relation. Полезно для шумных классов
    has_property и has_function, где Wikidata-предикат семантически расплывчат.
 
-2. Генерация пар класса `precedes` — для понятий-процессов (митоз, фотосинтез,
-   эмбриогенез...) LLM выдаёт упорядоченную последовательность этапов;
+2. Генерация пар класса `precedes` - для понятий-процессов (митоз, фотосинтез,
+   эмбриогенез...) LLM выдает упорядоченную последовательность этапов;
    соседние этапы становятся парами `precedes`.
 
 Провайдеры:
-  * OpenAICompatibleProvider — работает с OpenAI, vLLM, LM Studio, Ollama (через
+  * OpenAICompatibleProvider - работает с OpenAI, vLLM, LM Studio, Ollama (через
     openai-совместимый endpoint). Управляется env vars и аргументами.
-  * MockProvider — детерминированные ответы для тестов.
+  * MockProvider - детерминированные ответы для тестов.
 
 Промпты лежат в annotation/prompts/*.txt и подменяются через .format().
 
@@ -47,12 +47,12 @@ PROMPTS_DIR = Path(__file__).parent / "prompts"
 
 
 # =============================================================================
-# Провайдеры
+# провайдеры
 # =============================================================================
 
 
 class BaseLLMProvider(ABC):
-    """Абстракция LLM. Принимает строку — возвращает строку."""
+    """Абстракция LLM. Принимает строку - возвращает строку."""
 
     @abstractmethod
     def complete(self, prompt: str, **kwargs) -> str: ...
@@ -134,10 +134,10 @@ class MockProvider(BaseLLMProvider):
     Детерминированный мок для тестов.
 
     Стратегия ответов:
-      * Если промпт содержит "validate_pair"-маркер (текст шаблона) — возвращает
+      * Если промпт содержит "validate_pair"-маркер (текст шаблона) - возвращает
         verdict=correct.
-      * Если промпт содержит "generate_precedes"-маркер — возвращает 4 этапа.
-    Определение маркера — по характерным словам шаблонов.
+      * Если промпт содержит "generate_precedes"-маркер - возвращает 4 этапа.
+    Определение маркера - по характерным словам шаблонов.
     """
 
     def __init__(self, validate_verdict: str = "correct",
@@ -145,7 +145,7 @@ class MockProvider(BaseLLMProvider):
                  suggested: str | None = None):
         self.validate_verdict = validate_verdict
         self.precedes_stages = precedes_stages or [
-            "первый этап", "второй этап", "третий этап", "четвёртый этап"
+            "первый этап", "второй этап", "третий этап", "четвертый этап"
         ]
         self.suggested = suggested
 
@@ -155,7 +155,7 @@ class MockProvider(BaseLLMProvider):
                 "is_sequential": True,
                 "stages": self.precedes_stages,
             }, ensure_ascii=False)
-        # default — валидация
+        # default - валидация
         payload = {
             "verdict": self.validate_verdict,
             "suggested_relation": self.suggested or "",
@@ -165,7 +165,7 @@ class MockProvider(BaseLLMProvider):
 
 
 # =============================================================================
-# Парсинг ответов LLM
+# парсинг ответов llm
 # =============================================================================
 
 
@@ -192,7 +192,7 @@ def _extract_json(text: str) -> dict | None:
 
 
 # =============================================================================
-# Аннотатор
+# аннотатор
 # =============================================================================
 
 
@@ -201,7 +201,7 @@ class ValidationResult:
     verdict: str               # "correct" | "wrong" | "uncertain"
     suggested_relation: str    # "" если verdict=correct
     rationale: str
-    raw: str                   # сырой ответ LLM на всякий случай
+    raw: str                   # сырой ответ llm на всякий случай
 
 
 class LLMAnnotator:
@@ -224,7 +224,7 @@ class LLMAnnotator:
                 self.prompts_dir / f"{name}.txt").read_text(encoding="utf-8")
         return self._templates[name]
 
-    # ---- 1) Валидация существующих пар ------------------------------------
+    # ---- 1) валидация существующих пар ------------------------------------
 
     def validate_pair(self, u_text: str, v_text: str,
                       relation: str) -> ValidationResult:
@@ -299,7 +299,7 @@ class LLMAnnotator:
             work.at[idx, "llm_model"]      = self.provider.name
         return work
 
-    # ---- 2) Генерация precedes-пар ----------------------------------------
+    # ---- 2) генерация precedes-пар ----------------------------------------
 
     def generate_precedes(self, topics: list[str],
                           verbose: bool = True) -> pd.DataFrame:
@@ -352,7 +352,7 @@ class LLMAnnotator:
 
 
 # =============================================================================
-# Готовые наборы topics для precedes
+# готовые наборы topics для precedes
 # =============================================================================
 
 BIOLOGY_PRECEDES_TOPICS: list[str] = [
@@ -360,7 +360,7 @@ BIOLOGY_PRECEDES_TOPICS: list[str] = [
     "фотосинтез", "клеточное дыхание", "гликолиз", "цикл Кребса",
     "транскрипция", "трансляция", "репликация ДНК",
     "эмбриогенез", "оплодотворение", "развитие лягушки",
-    "пищеварение у человека", "свёртывание крови",
+    "пищеварение у человека", "свертывание крови",
     "сукцессия экосистемы", "эволюция видов по Дарвину",
     "иммунный ответ", "воспалительная реакция",
 ]

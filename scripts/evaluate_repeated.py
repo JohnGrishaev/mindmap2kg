@@ -1,16 +1,16 @@
 """
 Оценка классификатора на повторных групповых разбиениях.
 
-Один прогон train_classifier.py даёт одно разбиение, и при ~100 группах
+Один прогон train_classifier.py дает одно разбиение, и при ~100 группах
 (seed-терминах) метрики сильно зависят от того, какие группы попали в тест.
 Этот скрипт повторяет GroupShuffleSplit N раз (random_state = 0..N-1) и
 печатает среднее и стандартное отклонение macro-F1 / weighted-F1 и F1 по
 классам, а также суммарную матрицу ошибок по всем повторам.
 
 Наборы признаков (--features, можно несколько):
-  lex        — lexical_simple (6 признаков)
-  lex_sbert  — lex + sbert_cos, sbert_dot, sbert_l2
-  lex_svec   — lex + скаляры SBERT + полные векторы u, v, u−v, u⊙v (1536)
+  lex        - lexical_simple (6 признаков)
+  lex_sbert  - lex + sbert_cos, sbert_dot, sbert_l2
+  lex_svec   - lex + скаляры SBERT + полные векторы u, v, u−v, u⊙v (1536)
 
 Пример (полная таблица для ВКР):
     python scripts/evaluate_repeated.py \\
@@ -31,7 +31,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import mindmap2kg  # noqa: F401  — регистрирует плагины
+import mindmap2kg  # noqa - регистрирует плагины
 from mindmap2kg.annotation.balance import balance
 from mindmap2kg.classifiers.sklearn_wrapper import (
     BACKENDS, _make_estimator, fit_estimator, make_input, select_feature_columns,
@@ -93,8 +93,8 @@ def main() -> int:
                     choices=BACKENDS)
     ap.add_argument("--n-repeats", type=int, default=20)
     ap.add_argument("--test-size", type=float, default=0.25)
-    ap.add_argument("--per-seed-cap", type=int, default=100, help="0 — без ограничения")
-    ap.add_argument("--per-class-cap", type=int, default=300, help="0 — без ограничения")
+    ap.add_argument("--per-seed-cap", type=int, default=100, help="0 - без ограничения")
+    ap.add_argument("--per-class-cap", type=int, default=300, help="0 - без ограничения")
     ap.add_argument("--exclude-relations", nargs="*", default=["associated_with"])
     ap.add_argument("--out", default="reports/repeated_eval.md")
     args = ap.parse_args()
@@ -125,12 +125,12 @@ def main() -> int:
             details.append("| Класс | F1 (среднее ± ст. откл.) |\n|---|---:|")
             for c in labels:
                 details.append(f"| {c} | {R[c].mean():.3f} ± {R[c].std():.3f} |")
-            details.append("\nСуммарная матрица ошибок (строки — истинный, столбцы — предсказанный):\n")
+            details.append("\nСуммарная матрица ошибок (строки - истинный, столбцы - предсказанный):\n")
             details.append(pd.DataFrame(cm, index=labels, columns=labels).to_markdown())
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("\n".join(lines + details) + "\n", encoding="utf-8")
-    print(f"\nОтчёт: {out}")
+    print(f"\nОтчет: {out}")
     return 0
 
 

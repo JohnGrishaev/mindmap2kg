@@ -10,15 +10,15 @@ from mindmap2kg.annotation.balance import (
 @pytest.fixture
 def df():
     return pd.DataFrame([
-        # seed=A, has_example x5
+        # seed=a, has_example x5
         {"u_text": "A", "v_text": f"a{i}", "relation": "has_example", "seed": "A"}
         for i in range(5)
     ] + [
-        # seed=B, has_part x3
+        # seed=b, has_part x3
         {"u_text": "B", "v_text": f"b{i}", "relation": "has_part", "seed": "B"}
         for i in range(3)
     ] + [
-        # коллизия: (X,Y) встречается с двумя relation
+        # коллизия: (x,y) встречается с двумя relation
         {"u_text": "X", "v_text": "Y", "relation": "has_example", "seed": "A"},
         {"u_text": "X", "v_text": "Y", "relation": "has_part",    "seed": "B"},
     ])

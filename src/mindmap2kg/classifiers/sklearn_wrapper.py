@@ -1,13 +1,13 @@
 """
-Обёртка sklearn-классификаторов под наш контракт BaseClassifier.
+Обертка sklearn-классификаторов под наш контракт BaseClassifier.
 
 Поддерживает:
-  * gbm — GradientBoostingClassifier (стабильный, без зависимостей)
-  * logreg — LogisticRegression (быстрый бейзлайн)
-  * rf — RandomForestClassifier
-  * hgbm — HistGradientBoostingClassifier (быстрее на больших данных)
-  * tfidf_logreg — логистическая регрессия на символьных n-граммах меток
-    u_text и v_text (TF-IDF, 2–5 символов) плюс числовые признаки.
+  * gbm - GradientBoostingClassifier (стабильный, без зависимостей)
+  * logreg - LogisticRegression (быстрый бейзлайн)
+  * rf - RandomForestClassifier
+  * hgbm - HistGradientBoostingClassifier (быстрее на больших данных)
+  * tfidf_logreg - логистическая регрессия на символьных n-граммах меток
+    u_text и v_text (TF-IDF, 2-5 символов) плюс числовые признаки.
     n-граммы ловят морфологию меток (-ость, -ние, -аза, -оз …), которую не
     видят длины и коэффициенты Жаккара. Если среди признаков есть полные
     SBERT-векторы (sbert_u_*, sbert_v_*, sbert_diff_*, sbert_hadamard_*), они
@@ -17,8 +17,8 @@
 
 Модель ОБУЧАЕТСЯ внешним скриптом (scripts/train_classifier.py) и сохраняется
 joblib-ом в models/{run_id}.joblib. Здесь предусмотрены два режима:
-  * predict() — модель уже загружена (через load() или fit() в скрипте)
-  * load(path) — подгрузить обученную модель и встретить пайплайн
+  * predict() - модель уже загружена (через load() или fit() в скрипте)
+  * load(path) - подгрузить обученную модель и встретить пайплайн
 
 В пайплайне (configs/*.yaml) указываем classifier:
     name: sklearn
@@ -41,20 +41,20 @@ from ..core.schemas import Prediction
 
 logger = logging.getLogger(__name__)
 
-# Бэкенды, которые помимо числовых признаков читают сырые тексты меток
+# бэкенды, которые помимо числовых признаков читают сырые тексты меток
 TEXT_BACKENDS = {"tfidf_logreg"}
 TEXT_COLS = ["u_text", "v_text"]
 SBERT_VECTOR_PREFIXES = ("sbert_u_", "sbert_v_", "sbert_diff_", "sbert_hadamard_")
 
 
-from sklearn.base import BaseEstimator, TransformerMixin  # noqa: E402
+from sklearn.base import BaseEstimator, TransformerMixin  # noqa
 
 
 class BlockWeight(TransformerMixin, BaseEstimator):
     """Умножает блок признаков на weight / sqrt(число признаков блока).
 
     Нужен, чтобы вклад блока в норму вектора (и в штраф L2) не зависел от
-    его размерности. Класс модульного уровня — иначе joblib не сохранит модель.
+    его размерности. Класс модульного уровня - иначе joblib не сохранит модель.
     """
 
     def __init__(self, weight: float = 1.0):
@@ -69,7 +69,7 @@ class BlockWeight(TransformerMixin, BaseEstimator):
 BACKENDS = ["gbm", "hgbm", "rf", "logreg", "tfidf_logreg"]
 
 
-# Каркасные конструкторы. Импорт sklearn — ленивый.
+# каркасные конструкторы. импорт sklearn - ленивый.
 def _make_estimator(backend: str, feature_columns: list[str] | None = None, **kw) -> Any:
     if backend == "gbm":
         from sklearn.ensemble import GradientBoostingClassifier
@@ -88,7 +88,7 @@ def _make_estimator(backend: str, feature_columns: list[str] | None = None, **kw
         from sklearn.preprocessing import StandardScaler
         kw.setdefault("max_iter", 2000)
         kw.setdefault("class_weight", "balanced")
-        # Признаки разного масштаба (длины, Жаккар, косинус) — без
+        # признаки разного масштаба (длины, жаккар, косинус) - без
         # стандартизации логистическая регрессия сходится плохо.
         return make_pipeline(StandardScaler(), LogisticRegression(**kw))
     if backend == "tfidf_logreg":
@@ -144,7 +144,7 @@ def fit_estimator(est: Any, X, y, backend: str, sample_weight=None) -> Any:
     return est.fit(X, y)
 
 
-# Колонки, которые НЕ являются признаками (идентификаторы, тексты)
+# колонки, которые не являются признаками (идентификаторы, тексты)
 NON_FEATURE_COLS = {
     "pair_id", "u_id", "v_id", "u_text", "v_text",
     "relation", "source", "seed", "seed_qid", "extracted_ts",
@@ -152,10 +152,10 @@ NON_FEATURE_COLS = {
     "curated_version",
 }
 
-# Признаками считаются ТОЛЬКО колонки, созданные экстракторами признаков.
-# Раньше брались все числовые колонки, кроме NON_FEATURE_COLS, и в признаки
-# попадала служебная колонка curated_version (0.1 у всех пар precedes, NaN у
-# остальных) — прямая утечка метки класса precedes.
+# признаками считаются только колонки, созданные экстракторами признаков.
+# раньше брались все числовые колонки, кроме non_feature_cols, и в признаки
+# попадала служебная колонка curated_version (0.1 у всех пар precedes, nan у
+# остальных) - прямая утечка метки класса precedes.
 FEATURE_PREFIXES = ("lex_", "sbert_", "topo_")
 
 
@@ -195,7 +195,7 @@ class SklearnClassifier(BaseClassifier):
             sample_weight=None) -> "SklearnClassifier":
         self.feature_columns = feature_columns or select_feature_columns(X)
         if not self.feature_columns and self.backend not in TEXT_BACKENDS:
-            raise ValueError("Не нашёл числовых признаков в DataFrame")
+            raise ValueError("Не нашел числовых признаков в DataFrame")
         self.estimator = _make_estimator(self.backend, self.feature_columns,
                                          **self.estimator_kwargs)
         Xn = make_input(X, self.backend, self.feature_columns)

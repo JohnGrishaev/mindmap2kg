@@ -4,14 +4,14 @@
 Поток:
   1. читаем data/labeled/annotations.csv
   2. (опц.) балансируем (cap-per-seed / cap-per-class) → отдельная таблица
-  3. строим признаки: lexical_simple + sbert (с --sbert-vectors — полные векторы)
-     [топология не считается — для табличных пар у нас нет MindMap;
+  3. строим признаки: lexical_simple + sbert (с --sbert-vectors - полные векторы)
+     [топология не считается - для табличных пар у нас нет MindMap;
       она доступна только в инференсе на реальной карте]
   4. train/test split: групповой по seed (--group-split) или стратифицированный
   5. обучаем модель (tfidf_logreg/gbm/logreg/rf/hgbm)
   6. метрики: macro-F1, per-class precision/recall/F1, confusion matrix
   7. сохраняем модель → models/{run_id}.joblib
-  8. сохраняем отчёт → reports/{run_id}.md и confusion.csv
+  8. сохраняем отчет → reports/{run_id}.md и confusion.csv
 
 Использование:
     python scripts/train_classifier.py \\
@@ -23,10 +23,10 @@
 Замечание про topology-фичи:
   В этом скрипте мы обучаемся на табличных парах (без mind-map). Топология
   не вычисляется. На инференсе в пайплайне (где есть MindMap) топология
-  будет, но классификатор обучен без неё → значит, в пайплайне нужно
+  будет, но классификатор обучен без нее → значит, в пайплайне нужно
   использовать ТОТ ЖЕ список feature_columns (он сохраняется в .joblib).
-  Если хочешь включить топологию в обучение — синтезируй искусственные
-  mind-map'ы из аннотаций (scripts/generate_synthetic_maps.py — задел уже есть).
+  Если хочешь включить топологию в обучение - синтезируй искусственные
+  mind-map'ы из аннотаций (scripts/generate_synthetic_maps.py - задел уже есть).
 """
 from __future__ import annotations
 
@@ -40,8 +40,8 @@ import numpy as np
 import pandas as pd
 import yaml
 
-# Регистрируем плагины
-import mindmap2kg  # noqa: F401
+# регистрируем плагины
+import mindmap2kg  # noqa
 from mindmap2kg.annotation.balance import balance
 from mindmap2kg.classifiers.sklearn_wrapper import (
     BACKENDS, SklearnClassifier, make_input, select_feature_columns,
@@ -69,7 +69,7 @@ def build_features(df: pd.DataFrame,
                    sbert_model: str | None = None,
                    sbert_vectors: bool = False) -> pd.DataFrame:
     """Применяет фичеры: lexical_simple (+sbert опционально)."""
-    # pair_id, u_id, v_id — нужны контрактом фичеров. Подмешиваем.
+    # pair_id, u_id, v_id - нужны контрактом фичеров. подмешиваем.
     work = df.copy()
     if "pair_id" not in work.columns:
         work["pair_id"] = [f"p_{i}" for i in range(len(work))]
@@ -118,7 +118,7 @@ def format_report_md(run_id: str, args, train_size: int, test_size: int,
                      feature_columns: list[str]) -> str:
     lines = []
     P = lines.append
-    P(f"# Отчёт об обучении: `{run_id}`\n")
+    P(f"# Отчет об обучении: `{run_id}`\n")
     P(f"- backend: **{args.backend}**")
     P(f"- per-seed cap: {args.per_seed_cap}")
     P(f"- per-class cap: {args.per_class_cap}")
@@ -153,7 +153,7 @@ def format_report_md(run_id: str, args, train_size: int, test_size: int,
     P(pd.DataFrame(rows).to_markdown(index=False))
     P("")
 
-    P("### Confusion matrix (строки — true, столбцы — pred)\n")
+    P("### Confusion matrix (строки - true, столбцы - pred)\n")
     cm_df = pd.DataFrame(metrics["confusion"],
                          index=metrics["labels"], columns=metrics["labels"])
     P(cm_df.to_markdown())
@@ -164,28 +164,28 @@ def format_report_md(run_id: str, args, train_size: int, test_size: int,
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--annotations", required=True, nargs="+",
-                    help="CSV с парами и колонкой relation (можно несколько — склеиваются)")
+                    help="CSV с парами и колонкой relation (можно несколько - склеиваются)")
     ap.add_argument("--exclude-relations", nargs="*", default=["associated_with"],
                     help="Классы, которые не участвуют в обучении (по умолчанию "
                          "резервный associated_with)")
     ap.add_argument("--backend", default="tfidf_logreg", choices=BACKENDS)
     ap.add_argument("--run-id", default="baseline_gbm",
-                    help="Идентификатор прогона (для имён файлов)")
+                    help="Идентификатор прогона (для имен файлов)")
     ap.add_argument("--per-seed-cap", type=int, default=100,
-                    help="Не больше N пар на один seed/карту; 0 — без ограничения")
+                    help="Не больше N пар на один seed/карту; 0 - без ограничения")
     ap.add_argument("--per-class-cap", type=int, default=300,
-                    help="Не больше N пар на класс; 0 — без ограничения")
+                    help="Не больше N пар на класс; 0 - без ограничения")
     ap.add_argument("--test-size", type=float, default=0.25)
     ap.add_argument("--random-state", type=int, default=42)
     ap.add_argument("--group-split", action="store_true",
                     help="Группированный split: пары из одного seed целиком "
-                         "идут либо в train, либо в test. Даёт честную "
+                         "идут либо в train, либо в test. Дает честную "
                          "оценку генерализации на новый процесс/тему. "
                          "Особенно важно для precedes (этапы одного процесса "
                          "не должны попасть и в train, и в test).")
     ap.add_argument("--refit-full", action="store_true",
                     help="После оценки переобучить модель на всех парах и "
-                         "сохранить её (метрики в отчёте — по тестовой части).")
+                         "сохранить ее (метрики в отчете - по тестовой части).")
     ap.add_argument("--sbert-vectors", action="store_true",
                     help="Передавать в модель полные SBERT-векторы u, v, u−v, u⊙v "
                          "(1536 признаков). Рекомендуется с --backend tfidf_logreg.")
@@ -198,14 +198,14 @@ def main() -> int:
     ap.add_argument("--taxonomy", default="configs/taxonomy.yaml")
     args = ap.parse_args()
 
-    # --- 1. Загрузка ---------------------------------------------------------
+    # --- 1. загрузка ---------------------------------------------------------
     df = pd.concat([pd.read_csv(p, encoding="utf-8-sig") for p in args.annotations],
                    ignore_index=True)
     logger.info("Загружено пар: %d из %d файлов", len(df), len(args.annotations))
     if "relation" not in df.columns:
         raise ValueError("В таблице нет колонки 'relation'")
 
-    # Чистка: пустые u_text/v_text/relation
+    # чистка: пустые u_text/v_text/relation
     n_before = len(df)
     df = df.dropna(subset=["u_text", "v_text", "relation"])
     df = df[(df["u_text"].astype(str).str.strip() != "") &
@@ -219,7 +219,7 @@ def main() -> int:
         df = df[~df["relation"].isin(args.exclude_relations)]
         logger.info("Исключено пар классов %s: %d", args.exclude_relations, n0 - len(df))
 
-    # --- 2. Балансировка ----------------------------------------------------
+    # --- 2. балансировка ----------------------------------------------------
     df_bal = balance(df,
                      per_seed=args.per_seed_cap or None,
                      per_class=args.per_class_cap or None,
@@ -229,13 +229,13 @@ def main() -> int:
     dist_after = dict(Counter(df_bal["relation"]))
     logger.info("Распределение: %s", dist_after)
 
-    # Хватает ли данных?
+    # хватает ли данных?
     too_small = {c: n for c, n in dist_after.items() if n < 10}
     if too_small:
-        logger.warning("Классы с <10 примеров: %s — будут плохо обучаться",
+        logger.warning("Классы с <10 примеров: %s - будут плохо обучаться",
                        too_small)
 
-    # --- 3. Признаки --------------------------------------------------------
+    # --- 3. признаки --------------------------------------------------------
     feats = build_features(df_bal,
                            use_sbert=not args.no_sbert,
                            sbert_model=args.sbert_model,
@@ -243,14 +243,14 @@ def main() -> int:
     feature_columns = select_feature_columns(feats)
     logger.info("Признаков для модели: %d", len(feature_columns))
 
-    # Защита от NaN в числовых признаках (GBM их не принимает).
-    # Источники NaN: пустые токены в Jaccard, отсутствующие узлы и т.п.
+    # защита от nan в числовых признаках (gbm их не принимает).
+    # источники nan: пустые токены в jaccard, отсутствующие узлы и т.п.
     n_nan = feats[feature_columns].isna().sum().sum()
     if n_nan:
         logger.warning("NaN в признаках: %d значений → заполняю нулями", n_nan)
         feats[feature_columns] = feats[feature_columns].fillna(0)
 
-    # --- 4. Train/test split ------------------------------------------------
+    # --- 4. train/test split ------------------------------------------------
     if args.group_split:
         if "seed" not in feats.columns:
             raise ValueError("--group-split требует колонки 'seed' в данных")
@@ -270,7 +270,7 @@ def main() -> int:
     else:
         from sklearn.model_selection import train_test_split
 
-        # Стратифицируем только если в каждом классе >=2 примеров
+        # стратифицируем только если в каждом классе >=2 примеров
         rel_counts = Counter(feats["relation"])
         stratify = feats["relation"] if all(c >= 2 for c in rel_counts.values()) else None
 
@@ -282,11 +282,11 @@ def main() -> int:
         )
     logger.info("Train: %d, Test: %d", len(X_train), len(X_test))
 
-    # --- 5. Загрузка таксономии и обучение ---------------------------------
+    # --- 5. загрузка таксономии и обучение ---------------------------------
     taxonomy = yaml.safe_load(Path(args.taxonomy).read_text(encoding="utf-8"))
 
-    # Дисбаланс: rf/logreg/tfidf_logreg — class_weight="balanced" (по умолчанию
-    # в _make_estimator); у GradientBoosting class_weight нет — даём sample_weight.
+    # дисбаланс: rf/logreg/tfidf_logreg - class_weight="balanced" (по умолчанию
+    # в _make_estimator); у gradientboosting class_weight нет - даем sample_weight.
     extra_kw: dict = {}
     if args.backend in {"gbm", "hgbm", "rf"}:
         extra_kw["random_state"] = args.random_state
@@ -300,7 +300,7 @@ def main() -> int:
             sample_weight=sample_weight)
     est = clf.estimator
 
-    # --- 6. Оценка ----------------------------------------------------------
+    # --- 6. оценка ----------------------------------------------------------
     Xte = make_input(X_test, args.backend, feature_columns)
     y_pred = est.predict(Xte)
 
@@ -319,7 +319,7 @@ def main() -> int:
             print(f"{cls:<18} {r['precision']:>7.3f} {r['recall']:>7.3f} "
                   f"{r['f1-score']:>7.3f} {int(r['support']):>5d}")
 
-    # --- 7. Сохранение модели ----------------------------------------------
+    # --- 7. сохранение модели ----------------------------------------------
     if args.refit_full:
         sw_all = None
         if args.backend in {"gbm", "hgbm"}:
@@ -333,7 +333,7 @@ def main() -> int:
     model_path = models_dir / f"{args.run_id}.joblib"
     clf.save(model_path)
 
-    # --- 8. Отчёт -----------------------------------------------------------
+    # --- 8. отчет -----------------------------------------------------------
     reports_dir = Path(args.reports_dir)
     reports_dir.mkdir(parents=True, exist_ok=True)
 
@@ -345,7 +345,7 @@ def main() -> int:
                          index=metrics["labels"], columns=metrics["labels"])
     cm_df.to_csv(reports_dir / f"{args.run_id}_confusion.csv")
 
-    logger.info("Отчёт: %s", reports_dir / f"{args.run_id}.md")
+    logger.info("Отчет: %s", reports_dir / f"{args.run_id}.md")
     logger.info("Модель: %s", model_path)
     return 0
 

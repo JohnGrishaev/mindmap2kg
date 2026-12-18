@@ -1,4 +1,4 @@
-"""Тесты LLM-аннотатора с MockProvider — без сети, детерминированно."""
+"""Тесты LLM-аннотатора с MockProvider - без сети, детерминированно."""
 from __future__ import annotations
 
 import json

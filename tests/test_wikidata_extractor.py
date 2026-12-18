@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 import pandas as pd
 
-import mindmap2kg  # noqa: F401
+import mindmap2kg  # noqa
 from mindmap2kg.annotation.wikidata_extractor import WikidataExtractor
 
 
@@ -37,56 +37,56 @@ def test_extractor_directions_and_dedup(tmp_path: Path):
     taxonomy_path = Path(__file__).parent.parent / "configs" / "taxonomy.yaml"
     extractor = WikidataExtractor(taxonomy_path=str(taxonomy_path))
 
-    # Имитируем ответы wbsearchentities и SPARQL
+    # имитируем ответы wbsearchentities и sparql
     def fake_find_qid(self, label):
         return {"клетка": "Q7868", "митохондрия": "Q39572"}.get(label)
 
     def fake_sparql(self, query, retries=3):
-        # Запрос метки QID
+        # запрос метки qid
         if "rdfs:label ?label" in query and "LIMIT 1" in query:
             if "Q7868" in query:  return _mk_label_response("клетка")
             if "Q39572" in query: return _mk_label_response("митохондрия")
             return []
-        # Запрос пар: P527 has_part из митохондрии
+        # запрос пар: p527 has_part из митохондрии
         if "wd:Q39572 wdt:P527" in query:
             return _mk_sparql_response([
                 ("Q11", "Кристы"),
                 ("Q12", "Митохондриальная ДНК"),
                 ("Q13", "Матрикс"),
             ])
-        # P279 incoming для клетки: ?other subclass_of клетка → клетка has_example ?other
+        # p279 incoming для клетки: ?other subclass_of клетка → клетка has_example ?other
         if "?other wdt:P279 wd:Q7868" in query:
             return _mk_sparql_response([
                 ("Q21", "нейрон"),
                 ("Q22", "кардиомиоцит"),
-                ("Q21", "нейрон"),  # дубликат — должен схлопнуться при dedup
+                ("Q21", "нейрон"),  # дубликат - должен схлопнуться при dedup
             ])
-        # Все остальные предикаты — пусто
+        # все остальные предикаты - пусто
         return []
 
     with patch.object(WikidataExtractor, "_find_qid", fake_find_qid), \
          patch.object(WikidataExtractor, "_sparql", fake_sparql):
         df = extractor.extract(["клетка", "митохондрия"], verbose=False)
 
-    # 1) Направление: клетка → нейрон (не наоборот)
+    # 1) направление: клетка → нейрон (не наоборот)
     has_example_pairs = df[df["relation"] == "has_example"]
     assert len(has_example_pairs) == 2  # после dedup
     assert set(has_example_pairs["u_text"]) == {"клетка"}
     assert set(has_example_pairs["v_text"]) == {"нейрон", "кардиомиоцит"}
 
-    # 2) has_part: митохондрия → её части
+    # 2) has_part: митохондрия → ее части
     has_part_pairs = df[df["relation"] == "has_part"]
     assert len(has_part_pairs) == 3
     assert set(has_part_pairs["u_text"]) == {"митохондрия"}
     assert set(has_part_pairs["v_text"]) == {"Кристы", "Митохондриальная ДНК", "Матрикс"}
 
-    # 3) Метаданные на месте
+    # 3) метаданные на месте
     assert (df["source"] == "wikidata").all()
     assert (df["taxonomy_version"] == "0.1").all()
     assert "wikidata_predicate" in df.columns
     assert "seed_qid" in df.columns
 
-    print(f"✓ Тест прошёл: {len(df)} пар извлечено")
+    print(f"✓ Тест прошел: {len(df)} пар извлечено")
     print(df[["u_text", "v_text", "relation", "wikidata_predicate"]].to_string())
 
 

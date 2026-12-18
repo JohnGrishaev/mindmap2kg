@@ -1,12 +1,12 @@
 """
-Проверка модели на четырёх синтетических картах (scripts/generate_synthetic_maps.py).
+Проверка модели на четырех синтетических картах (scripts/generate_synthetic_maps.py).
 
 Карты строятся из микро-онтологии со известными типами связей (атрибут
 GOLD_RELATION). Скрипт генерирует их во временную папку, прогоняет через
 тот же путь, что и scripts/labeling.py (parser -> pairing -> features ->
-classifier) и печатает: число верно определённых связей, правило-ориентир
-«всегда has_part», macro-F1 и — отдельно — сколько пар карт дословно
-(без учёта регистра) встречается в обучающей таблице, и как модель работает
+classifier) и печатает: число верно определенных связей, правило-ориентир
+«всегда has_part», macro-F1 и - отдельно - сколько пар карт дословно
+(без учета регистра) встречается в обучающей таблице, и как модель работает
 на остальных.
 
 Запуск (из корня проекта):
@@ -28,12 +28,12 @@ from pathlib import Path
 import pandas as pd
 from sklearn.metrics import f1_score
 
-import mindmap2kg  # noqa: F401
+import mindmap2kg  # noqa
 from mindmap2kg.core.config import load_config, load_taxonomy
 
 sys.path.insert(0, str(Path(__file__).parent))
-import eval_real_maps as E            # noqa: E402
-from extract_labeled_pairs import map_to_pairs   # noqa: E402
+import eval_real_maps as E            # noqa
+from extract_labeled_pairs import map_to_pairs   # noqa
 
 
 def main() -> int:
@@ -62,7 +62,7 @@ def main() -> int:
     labels = sorted(set(d["relation"]))
 
     print(f"Конфиг: {args.config}")
-    print(f"Карт: {len(maps)}; рёбер: {n_all}; в активных классах: {len(d)}")
+    print(f"Карт: {len(maps)}; ребер: {n_all}; в активных классах: {len(d)}")
     print("Распределение gold: " + ", ".join(f"{k} {v}" for k, v in d['relation'].value_counts().items()))
     print(f"Верно: {int(d['ok'].sum())} из {len(d)} ({d['ok'].mean():.1%})")
     top = d["relation"].value_counts().index[0]
@@ -75,7 +75,7 @@ def main() -> int:
 
     if args.train_csv and Path(args.train_csv).exists():
         tr = pd.read_csv(args.train_csv, encoding="utf-8-sig")
-        norm = lambda s: s.astype(str).str.strip().str.lower()   # noqa: E731
+        norm = lambda s: s.astype(str).str.strip().str.lower()   # noqa
         seen = set(zip(norm(tr["u_text"]), norm(tr["v_text"])))
         d["in_train"] = [(a, b) in seen for a, b in zip(norm(d["u_text"]), norm(d["v_text"]))]
         a, b = d[d["in_train"]], d[~d["in_train"]]

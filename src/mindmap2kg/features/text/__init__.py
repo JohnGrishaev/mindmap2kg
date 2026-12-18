@@ -1,10 +1,10 @@
 """Текстовые признаки (лексика, эмбеддинги)."""
 
-from . import lexical_simple  # noqa: F401
+from . import lexical_simple  # noqa
 
-# SBERT — опциональная зависимость (sentence-transformers).
-# Импортируем только если установлена, чтобы не падать без extras [text].
+# sbert - опциональная зависимость (sentence-transformers).
+# импортируем только если установлена, чтобы не падать без extras [text].
 try:
-    from . import sbert  # noqa: F401
+    from . import sbert  # noqa
 except ImportError:
     pass

@@ -3,7 +3,7 @@ CLI для LLM-разметки.
 
 Два режима:
 
-  validate — пройти по существующим аннотациям и проставить llm_verdict.
+  validate - пройти по существующим аннотациям и проставить llm_verdict.
              По умолчанию валидируется только has_property и has_function
              (классы с шумной семантикой в Wikidata).
 
@@ -13,16 +13,16 @@ CLI для LLM-разметки.
           --model gpt-4o-mini \\
           --limit 200
 
-  precedes — собрать пары precedes из списка процессов.
+  precedes - собрать пары precedes из списка процессов.
 
       python scripts/llm_annotate.py precedes \\
           --output data/labeled/precedes_pairs.csv \\
           --model gpt-4o-mini
 
 Переменные окружения для OpenAI-совместимого API:
-  LLM_API_KEY      — обязательно
-  LLM_BASE_URL     — опционально (для vLLM / LM Studio / Ollama)
-  LLM_MODEL        — опционально (можно переопределить --model)
+  LLM_API_KEY      - обязательно
+  LLM_BASE_URL     - опционально (для vLLM / LM Studio / Ollama)
+  LLM_MODEL        - опционально (можно переопределить --model)
 
 Для теста без сети:
   python scripts/llm_annotate.py precedes --output /tmp/p.csv --mock
@@ -36,7 +36,7 @@ from pathlib import Path
 
 import pandas as pd
 
-import mindmap2kg  # noqa: F401
+import mindmap2kg  # noqa
 from mindmap2kg.annotation.llm_annotator import (
     BIOLOGY_PRECEDES_TOPICS,
     LLMAnnotator,
