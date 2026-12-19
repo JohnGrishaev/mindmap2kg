@@ -1,176 +1,111 @@
 # mindmap2kg
 
-Преобразование ментальной карты (mind-map) в граф знаний с разметкой типов
-семантических связей. ВКР 2026, кафедра «Прикладная информатика» Московского
-Политеха.
+**Преобразование ментальных карт в графы знаний.** Проект читает FreeMind-карту (`.mm`), извлекает связи «родитель → потомок» и размечает каждую одним из шести типов: `has_part`, `has_example`, `has_property`, `has_function`, `causes`, `precedes`.
 
-## Установка
+Исследовательский прототип для ВКР. Стек: Python 3.10+, scikit-learn, NetworkX, pandas, lxml.
+
+> ВКР 2026, кафедра «Прикладная информатика», Московский Политех.
+
+Подробное описание архитектуры, данных и обучения — в [mindmap2kg_docs.md](mindmap2kg_docs.md).
+
+![Схема пайплайна](docs/pipeline.png)
+
+## Быстрый старт
 
 ```bash
 git clone <repo>
 cd mindmap2kg
-pip install -e .             # ядро
-pip install -e ".[ui]"       # + streamlit-дашборд и plotly
-pip install -e ".[all]"      # все
+python -m venv .venv
+# Windows: .venv\Scripts\activate
+# Linux/macOS: source .venv/bin/activate
+pip install -e ".[ml]"
 ```
 
-## Быстрый старт (sanity check скелета)
+Для дополнительных возможностей (SBERT, Streamlit, тесты): `pip install -e ".[all]"`.
+
+Запуск на примере:
 
 ```bash
-# 1. сгенерировать синтетические карты для тестирования
-python scripts/generate_synthetic_maps.py
-
-# 2. прогнать пайплайн на одной из них (с dummy-классификатором)
-python scripts/run_pipeline.py data/raw/synthetic_клетка.mm
-
-# 3. собрать обучающие данные из wikidata (~10-15 минут на full seeds)
-python scripts/extract_wikidata.py --seeds-set full
-#   → data/labeled/annotations.csv
-
-# 4. сгенерировать precedes-пары из курируемого yaml (без llm, мгновенно)
-python scripts/seed_precedes.py
-#   → data/labeled/precedes_pairs.csv
-
-# 5. склеить таблицы. важно: precedes_pairs первым, чтобы не быть
-#    вытесненным wikidata-парами при коллизиях.
-python scripts/merge_annotations.py \
-    data/labeled/precedes_pairs.csv \
-    data/labeled/annotations.csv \
-    --output data/labeled/annotations.csv
-
-# 6. аналитический отчет по разметке
-python scripts/analyze_annotations.py data/labeled/annotations.csv \
-    --out reports/annotations_report.md
-
-# 7. обучить модель. --group-split: пары одного процесса/seed не попадают
-#    одновременно в train и test. --refit-full: после оценки модель
-#    переобучается на всех парах и сохраняется.
-python scripts/train_classifier.py \
-    --annotations data/labeled/annotations_v1.csv \
-    --backend tfidf_logreg --run-id exp_tfidf \
-    --per-seed-cap 100 --per-class-cap 300 \
-    --group-split --refit-full --no-sbert
-#   → models/exp_tfidf.joblib
-#   → reports/exp_tfidf.md  + confusion.csv
-
-# 7a. оценка на 20 групповых разбиениях (среднее ± ст. откл.) - эти числа в вкр
-python scripts/evaluate_repeated.py \
-    --annotations data/labeled/annotations_v1.csv \
-    --features lex lex_sbert lex_svec --backends tfidf_logreg rf logreg
-
-# 8. запустить пайплайн с обученной моделью на карте
 python scripts/run_pipeline.py data/raw/synthetic_клетка.mm \
-    --config configs/experiments/exp_maps.yaml
-
-# 9. открыть ui (опционально)
-streamlit run src/mindmap2kg/viz/dashboard.py
+  --config configs/experiments/exp_maps.yaml
 ```
 
-После п.2 в `data/interim/skeleton_demo/` появятся артефакты всех этапов:
+Результат появится в `data/interim/exp_maps/`:
 
 ```
-01_graph.json        # распарсенный mindmap
-02_pairs.csv         # извлеченные пары
-03_features.csv      # пары + признаки
-04_predictions.csv   # предсказания классификатора
-kg.graphml           # итоговый kg для gephi
-kg.jsonld            # итоговый kg для веб-приложений
+01_graph.json       # дерево после парсинга
+02_pairs.csv        # рёбра-кандидаты
+03_features.csv     # таблица с признаками
+04_predictions.csv  # предсказанные типы связей
+kg.graphml          # граф для Gephi
+kg.jsonld           # граф для веб-приложений
 ```
 
-## Текущие результаты
+> Без `--config` будет использован `configs/default.yaml` с `dummy`-классификатором: типы связей окажутся случайными. Для демонстрации модели указывай `exp_maps.yaml`.
 
-| Модель | Обучающие данные | Macro-F1 | Синтетические карты |
-|---|---|---:|---:|
-| **exp_maps**: tfidf_logreg + топология | 86 размеченных карт (`maps_llm.csv`) | **0.641 ± 0.038** (на незнакомых картах) | 45/56 |
-| exp_tfidf_sbert: tfidf_logreg + SBERT-векторы | Wikidata (`annotations_v1.csv`) | 0.496 ± 0.043 | 31/56 |
-| exp_tfidf: tfidf_logreg | Wikidata | 0.437 ± 0.056 | 28/56 |
-| rf, только лексика | Wikidata | 0.311 ± 0.042 | 21/56 |
+## Как это работает
 
-Macro-F1 - среднее по 20 групповым разбиениям (`scripts/evaluate_repeated.py`).
-Модель на Wikidata, примененная к картам, дает лишь 0.29: пары из Wikidata
-выглядят не так, как связи в картах, и не имеют дерева. Обучение на картах
-решает обе проблемы и включает признаки топологии (+0.08).
+1. **Парсинг.** `FreeMindParser` читает XML `.mm`, строит дерево `MindMap` и сохраняет `01_graph.json`. На этом этапе у рёбер ещё нет типа связи.
+2. **Пары.** Каждое ребро `родитель → потомок` превращается в `CandidatePair` с ключом `pair_id = u_id__v_id`.
+3. **Признаки.** Для каждой пары считаются 6 лексических и 10 топологических признаков; итог — 16 чисел в `03_features.csv`.
+4. **Классификация.** `SklearnClassifier` загружает `models/exp_maps.joblib`. Модель использует TF-IDF по символьным n-граммам меток и 16 признаков, выдаёт тип связи и уверенность.
+5. **Экспорт.** Предсказания возвращаются на рёбра по `pair_id`; итоговый `KnowledgeGraph` сохраняется в GraphML и JSON-LD.
 
-Карты в `data/generated/` сгенерированы языковой моделью (Claude) по темам
-школьного/вузовского курса биологии и размечены ею же; исходные схемы -
-`data/generated/outlines/*.txt`. Окончательная проверка - на настоящих
-картах (`scripts/labeling.py`, см. ниже).
+Модель **не обучается при запуске** — она загружается из `models/`. Обучение выполняется отдельно.
 
-Важно: признаками считаются только колонки `lex_*`, `sbert_*`, `topo_*`.
-До исправления в признаки попадала служебная колонка `curated_version`
-(есть только у пар precedes) - это давало precedes F1 = 1.0 и ломало
-применение модели к реальной карте.
+## Данные и модель
 
-## Размеченные карты
+- `data/generated/maps/` — 86 размеченных карт с атрибутом `GOLD_RELATION`; `scripts/outline_to_mm.py` собирает их из текстовых схем.
+- `scripts/extract_labeled_pairs.py` превращает карты в `data/labeled/maps_llm.csv` — 1868 пар.
+- `models/exp_maps.joblib` — рабочая модель, обученная на этих 86 картах.
+
+Переобучить модель:
 
 ```bash
-# схемы → .mm с атрибутом gold_relation → таблица пар с топологией
-python scripts/outline_to_mm.py data/generated/outlines/*.txt --out-dir data/generated/maps
-python scripts/extract_labeled_pairs.py data/generated/maps --output data/labeled/maps_llm.csv
-
-# обучение рабочей модели
-python scripts/train_classifier.py --annotations data/labeled/maps_llm.csv \
-    --backend tfidf_logreg --no-sbert --per-seed-cap 0 --per-class-cap 0 \
-    --run-id exp_maps --group-split --refit-full
-
-# настоящие карты: выгрузка в excel для разметки и обратно
-python scripts/labeling.py export data/real/maps --output data/real/to_label.xlsx
-python scripts/labeling.py apply data/real/to_label.xlsx \
-    --maps-dir data/real/maps --out-dir data/real/labeled_maps
+python scripts/train_classifier.py \
+  --annotations data/labeled/maps_llm.csv \
+  --backend tfidf_logreg --no-sbert \
+  --per-seed-cap 0 --per-class-cap 0 \
+  --run-id exp_maps --group-split --refit-full
 ```
 
-## Что уже работает
+`--group-split` разбивает данные по картам, поэтому пары одной карты не попадают одновременно в train и test. `GOLD_RELATION` используется только при сборке обучающей таблицы; при запуске пайплайна модель правильный ответ не видит.
 
-- **Парсер FreeMind** (`.mm`)
-- **Выделение пар** «родитель → потомок»
-- **Признаки:** простые лексические + топологические (NetworkX)
-- **Заглушка-классификатор** для проверки скелета
-- **Экспорт:** GraphML, JSON-LD
+## Результаты
 
-## Что предстоит (roadmap)
+| Проверка | Macro-F1 |
+|---|---:|
+| 20 групповых разбиений сгенерированных карт (86 карт) | **0.641 ± 0.038** |
+| 9 реальных карт (187 связей) | 0.361 |
 
-| Этап | Модуль | Статус |
-|---|---|---|
-| Sentence-BERT/RuBERT эмбеддинги | `features/text/sbert.py` | TODO |
-| GBM / MLP классификаторы | `classifiers/sklearn_wrapper.py`, `mlp.py` | TODO |
-| Sentence-BERT/RuBERT эмбеддинги | `features/text/sbert.py` | TODO |
-| Сбор данных из Wikidata | `annotation/wikidata_extractor.py` | ✓ готово |
-| LLM-разметка реальных карт | `annotation/llm_annotator.py` | TODO |
-| Streamlit-аннотатор | `annotation/streamlit_app.py` | TODO |
-| Полный дашборд (Compare Runs, Train, Annotate) | `viz/dashboard.py` | в работе |
-| Внешние знания (Викисловарь) | `features/external/wiktionary.py` | TODO |
+Первая строка — оценка на сгенерированных и размеченных языковой моделью картах, вторая — на реальных. На реальных картах качество ниже; это честное ограничение текущего прототипа. Подробные отчёты: [reports/repeated_eval_maps.md](reports/repeated_eval_maps.md), [reports/real_maps_eval.md](reports/real_maps_eval.md).
 
-## Архитектура (вкратце)
-
-```
-.mm файл
-   ↓ parser (FreeMind)
-MindMap (dataclass)
-   ↓ pairing (parent_child)
-list[CandidatePair]
-   ↓ feature extractors (lexical_simple, topology, ...)
-DataFrame с признаками
-   ↓ classifier (dummy → потом real)
-list[Prediction]
-   ↓ builder + exporters
-KG (graphml, jsonld, ...)
-```
-
-Все компоненты - плагины, регистрируются через декоратор `@register("kind", "name")`.
-Один YAML-конфиг описывает весь прогон. Артефакты каждого этапа сохраняются на диск.
-
-Подробнее см. `configs/default.yaml`.
-
-## Структура
+## Структура проекта
 
 ```
 src/mindmap2kg/
-├── core/           # схемы, реестр, конфиг, оркестратор
-├── parsers/        # .mm, .xmind, .json
-├── pairing/        # стратегии выделения пар
-├── features/       # text/, graph/, external/
-├── classifiers/    # dummy, gbm, mlp, gnn
-├── exporters/      # graphml, jsonld, ttl
-├── annotation/     # сбор данных и разметка
-└── viz/            # streamlit, plotly
+├── core/        # схемы, реестр плагинов, конфиг, оркестратор
+├── parsers/     # FreeMind .mm
+├── pairing/     # пары «родитель → потомок»
+├── features/    # лексические, топологические и SBERT-признаки
+├── classifiers/ # dummy и sklearn-обёртка
+├── exporters/   # GraphML, JSON-LD
+├── annotation/  # подготовка обучающих данных
+└── viz/         # Streamlit-дашборд
+
+scripts/         # запуск, обучение, разметка, оценка
+configs/         # конфиги экспериментов и taxonomy.yaml
+data/            # raw, generated, real, labeled, interim, cache
+models/          # обученные модели (.joblib)
+reports/         # метрики и отчёты
+docs/            # схема пайплайна
+tests/           # тесты
 ```
+
+## Ограничения
+
+- Поддерживается только формат FreeMind (`.mm`).
+- Модель предсказывает 6 типов связей; `associated_with` — fallback и в обучение не входит.
+- Модель обучена на биологических картах; для другой предметной области нужно переобучение.
+- Реальных размеченных карт пока 9, поэтому оценка на них имеет высокую дисперсию.
+- Streamlit-дашборд пока минимальный: доступна только загрузка карты и просмотр результата.
